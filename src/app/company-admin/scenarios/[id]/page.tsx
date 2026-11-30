@@ -1,5 +1,7 @@
 "use client";
 
+import { FormSkeleton } from "@/components/ui/skeleton";
+
 import Link from "next/link";
 import { useStaffArea } from "@/hooks/use-staff-area";
 import {
@@ -126,11 +128,7 @@ export default function EditScenarioPage() {
             </div>
           )}
 
-          {!scenario && !error && (
-            <p className="text-sm text-[var(--usus-text-muted)]">
-              Loading scenario...
-            </p>
-          )}
+          {!scenario && !error && <FormSkeleton />}
 
           {scenario && (
             <ScenarioForm

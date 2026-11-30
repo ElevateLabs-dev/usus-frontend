@@ -19,7 +19,7 @@ import {
 import type { OrgUser } from "@/services/users-service";
 
 const primaryButtonClassName =
-  "w-fit cursor-pointer rounded-lg bg-[var(--usus-primary)] px-4 py-2 text-xs font-medium text-[#111111] transition-colors hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60";
+  "w-fit cursor-pointer rounded-lg bg-[var(--usus-primary)] px-4 py-2 text-xs font-medium text-[var(--usus-on-primary)] transition-colors hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60";
 
 const rowActionClassName =
   "cursor-pointer text-xs font-medium text-[var(--usus-text-muted)] transition-colors hover:text-[var(--usus-primary)] disabled:cursor-not-allowed disabled:opacity-60";
@@ -434,7 +434,7 @@ export default function PlatformUsersPage() {
   <div
     role="alert"
     className="rounded-xl border
-      border-red-300
+      border-[var(--usus-danger)]
       bg-[var(--usus-surface)]
       px-3
       py-2.5

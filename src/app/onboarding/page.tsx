@@ -172,7 +172,7 @@ export default function OnboardingPage() {
           {error && (
             <p
               role="alert"
-              className="mb-4 border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-600"
+              className="mb-4 border border-red-500/30 bg-[var(--usus-danger-soft)]0/10 p-3 text-sm text-[var(--usus-danger)]"
             >
               {error}
             </p>

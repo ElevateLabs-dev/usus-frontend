@@ -85,7 +85,7 @@ export function MessageInput({
           bg-[var(--usus-primary)]
           px-5
           text-sm font-semibold
-          text-[#111111]
+          text-[var(--usus-on-primary)]
           transition-all duration-200
           hover:brightness-95
           hover:shadow-md

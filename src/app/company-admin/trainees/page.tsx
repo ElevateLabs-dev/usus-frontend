@@ -1,5 +1,7 @@
 "use client";
 
+import { TableSkeleton } from "@/components/ui/skeleton";
+
 import {
   useCallback,
   useEffect,
@@ -21,7 +23,7 @@ import {
 } from "@/services/users-service";
 
 const primaryButtonClassName =
-  "w-fit cursor-pointer rounded-lg bg-[var(--usus-primary)] px-4 py-2 text-xs font-medium text-[#111111] transition-colors hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60";
+  "w-fit cursor-pointer rounded-lg bg-[var(--usus-primary)] px-4 py-2 text-xs font-medium text-[var(--usus-on-primary)] transition-colors hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60";
 
 const secondaryButtonClassName =
   "w-fit cursor-pointer rounded-lg border border-[var(--usus-border)] bg-[var(--usus-surface)] px-4 py-2 text-xs font-medium text-[var(--usus-text)] transition-colors hover:border-[var(--usus-primary)] hover:text-[var(--usus-primary)] disabled:cursor-not-allowed disabled:opacity-60";
@@ -465,9 +467,7 @@ export default function CompanyTraineesPage() {
             </div>
 
             {loading ? (
-              <div className="px-6 py-14 text-center text-sm text-[var(--usus-text-muted)]">
-                Loading trainees...
-              </div>
+              <TableSkeleton rows={5} columns={4} />
             ) : trainees.length === 0 ? (
               /* Empty state */
               <div className="px-6 py-14 text-center">
@@ -583,7 +583,7 @@ export default function CompanyTraineesPage() {
           <div>
             <label
               htmlFor="trainee-email"
-              className="mb-2 block text-xs font-medium text-slate-700"
+              className="mb-2 block text-xs font-medium text-[var(--usus-text)]"
             >
               Email
             </label>
@@ -602,7 +602,7 @@ export default function CompanyTraineesPage() {
           <div>
             <label
               htmlFor="trainee-name"
-              className="mb-2 block text-xs font-medium text-slate-700"
+              className="mb-2 block text-xs font-medium text-[var(--usus-text)]"
             >
               Full name (optional)
             </label>
@@ -619,7 +619,7 @@ export default function CompanyTraineesPage() {
           {addError && (
             <div
               role="alert"
-              className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs leading-5 text-red-600"
+              className="rounded-xl border border-[var(--usus-danger)] bg-[var(--usus-danger-soft)] px-3 py-2.5 text-xs leading-5 text-[var(--usus-danger)]"
             >
               {addError}
             </div>

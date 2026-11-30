@@ -226,8 +226,8 @@ export function OnboardingStepThree({
           role="alert"
           className="
             mt-4 border border-red-500/30
-            bg-red-500/10 p-3
-            text-sm text-red-600
+            bg-[var(--usus-danger-soft)]0/10 p-3
+            text-sm text-[var(--usus-danger)]
           "
         >
           {localError || error}
@@ -242,7 +242,7 @@ export function OnboardingStepThree({
         className="
           mt-7 flex h-12 w-full items-center justify-center
           rounded-lg bg-[var(--usus-primary)]
-          px-6 text-sm font-semibold text-black
+          px-6 text-sm font-semibold text-[var(--usus-on-primary)]
           transition-colors hover:bg-[var(--usus-primary-hover)]
           disabled:cursor-not-allowed disabled:opacity-50
         "

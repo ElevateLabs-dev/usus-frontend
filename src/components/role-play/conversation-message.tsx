@@ -42,7 +42,7 @@ export function ConversationMessage({
                 : `
                   rounded-tr-md
                   bg-[var(--usus-primary)]
-                  text-[#111111]
+                  text-[var(--usus-on-primary)]
                 `
             }
           `}

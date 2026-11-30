@@ -1,5 +1,7 @@
 "use client";
 
+import { PageSkeleton } from "@/components/ui/skeleton";
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -23,7 +25,7 @@ import {
 import type { OrgUser } from "@/services/users-service";
 
 const primaryButtonClassName =
-  "w-fit cursor-pointer rounded-lg bg-[var(--usus-primary)] px-4 py-2 text-xs font-medium text-[#111111] transition-colors hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60";
+  "w-fit cursor-pointer rounded-lg bg-[var(--usus-primary)] px-4 py-2 text-xs font-medium text-[var(--usus-on-primary)] transition-colors hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60";
 
 const secondaryButtonClassName =
   "w-fit cursor-pointer rounded-lg border border-[var(--usus-border)] bg-[var(--usus-surface)] px-4 py-2 text-xs font-medium text-[var(--usus-text)] transition-colors hover:border-[var(--usus-primary)] hover:text-[var(--usus-primary)] disabled:cursor-not-allowed disabled:opacity-60";
@@ -235,9 +237,11 @@ export default function OrganisationDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-full bg-[var(--usus-background)] px-6 py-14 text-center text-sm text-[var(--usus-text-muted)]">
-        Loading organisation...
-      </div>
+      <main className="min-h-full bg-[var(--usus-background)] px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-5xl">
+          <PageSkeleton variant="detail" />
+        </div>
+      </main>
     );
   }
 
@@ -530,7 +534,7 @@ export default function OrganisationDetailPage() {
           <div>
             <label
               htmlFor="organisation-name"
-              className="mb-2 block text-xs font-medium text-slate-700"
+              className="mb-2 block text-xs font-medium text-[var(--usus-text)]"
             >
               Organisation name
             </label>
@@ -575,7 +579,7 @@ export default function OrganisationDetailPage() {
           <div>
             <label
               htmlFor="admin-email"
-              className="mb-2 block text-xs font-medium text-slate-700"
+              className="mb-2 block text-xs font-medium text-[var(--usus-text)]"
             >
               Email
             </label>
@@ -594,7 +598,7 @@ export default function OrganisationDetailPage() {
           <div>
             <label
               htmlFor="admin-name"
-              className="mb-2 block text-xs font-medium text-slate-700"
+              className="mb-2 block text-xs font-medium text-[var(--usus-text)]"
             >
               Full name (optional)
             </label>
@@ -655,7 +659,7 @@ function FormError({
   return (
     <div
       role="alert"
-      className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs leading-5 text-red-600"
+      className="rounded-xl border border-[var(--usus-danger)] bg-[var(--usus-danger-soft)] px-3 py-2.5 text-xs leading-5 text-[var(--usus-danger)]"
     >
       {message}
     </div>

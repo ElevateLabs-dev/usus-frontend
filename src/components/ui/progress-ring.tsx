@@ -45,7 +45,7 @@ export function ProgressRing({
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          className="text-slate-900 transition-all"
+          className="text-[var(--usus-text)] transition-all"
         />
       </svg>
 

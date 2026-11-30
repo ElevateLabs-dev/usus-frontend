@@ -109,7 +109,7 @@ export function EndSessionDialog({
               bg-[var(--usus-primary)]
               px-4 py-2.5
               text-sm font-semibold
-              text-[#111111]
+              text-[var(--usus-on-primary)]
               transition-all
               hover:brightness-95
               hover:shadow-md

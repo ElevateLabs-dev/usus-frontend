@@ -201,9 +201,9 @@ export function LoginForm() {
           <div
             role="alert"
             className="
-              rounded-xl border border-red-200
-              bg-red-50 px-3 py-2.5
-              text-xs leading-5 text-red-600
+              rounded-xl border border-[var(--usus-danger)]
+              bg-[var(--usus-danger-soft)] px-3 py-2.5
+              text-xs leading-5 text-[var(--usus-danger)]
               dark:border-red-900
               dark:bg-red-950
               dark:text-red-300
@@ -237,7 +237,7 @@ export function LoginForm() {
             mt-1 h-11 w-full rounded-xl
             bg-[var(--usus-primary)]
             text-sm font-semibold
-            text-white
+            text-[var(--usus-on-primary)]
             transition-colors
             hover:bg-[var(--usus-primary-hover)]
             disabled:cursor-not-allowed

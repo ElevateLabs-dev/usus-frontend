@@ -1,5 +1,7 @@
 "use client";
 
+import { TableSkeleton } from "@/components/ui/skeleton";
+
 import Link from "next/link";
 import {
   useCallback,
@@ -269,9 +271,7 @@ export default function CompanyUsersPage() {
             </div>
 
             {loading ? (
-              <div className="px-6 py-14 text-center text-sm text-[var(--usus-text-muted)]">
-                Loading users...
-              </div>
+              <TableSkeleton rows={5} columns={5} />
             ) : visibleUsers.length === 0 ? (
               <div className="px-6 py-14 text-center text-sm text-[var(--usus-text-muted)]">
                 {users.length === 0

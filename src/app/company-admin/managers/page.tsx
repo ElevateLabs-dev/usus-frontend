@@ -1,5 +1,7 @@
 "use client";
 
+import { TableSkeleton } from "@/components/ui/skeleton";
+
 import {
   useCallback,
   useEffect,
@@ -20,7 +22,7 @@ import {
 } from "@/services/users-service";
 
 const primaryButtonClassName =
-  "w-fit cursor-pointer rounded-lg bg-[var(--usus-primary)] px-4 py-2 text-xs font-medium text-[#111111] transition-colors hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60";
+  "w-fit cursor-pointer rounded-lg bg-[var(--usus-primary)] px-4 py-2 text-xs font-medium text-[var(--usus-on-primary)] transition-colors hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60";
 
 const rowActionClassName =
   "cursor-pointer text-xs font-medium text-[var(--usus-text-muted)] transition-colors hover:text-[var(--usus-primary)] disabled:cursor-not-allowed disabled:opacity-60";
@@ -305,9 +307,7 @@ export default function CompanyManagersPage() {
             </div>
 
             {loading ? (
-              <div className="px-6 py-14 text-center text-sm text-[var(--usus-text-muted)]">
-                Loading managers...
-              </div>
+              <TableSkeleton rows={5} columns={5} />
             ) : (
               staff.map((member) => {
                 const status = getStatus(member);
@@ -469,7 +469,7 @@ export default function CompanyManagersPage() {
           <div>
             <label
               htmlFor="manager-email"
-              className="mb-2 block text-xs font-medium text-slate-700"
+              className="mb-2 block text-xs font-medium text-[var(--usus-text)]"
             >
               Email
             </label>
@@ -488,7 +488,7 @@ export default function CompanyManagersPage() {
           <div>
             <label
               htmlFor="manager-name"
-              className="mb-2 block text-xs font-medium text-slate-700"
+              className="mb-2 block text-xs font-medium text-[var(--usus-text)]"
             >
               Full name (optional)
             </label>
@@ -505,7 +505,7 @@ export default function CompanyManagersPage() {
           <div>
             <label
               htmlFor="manager-role"
-              className="mb-2 block text-xs font-medium text-slate-700"
+              className="mb-2 block text-xs font-medium text-[var(--usus-text)]"
             >
               Role
             </label>
@@ -515,7 +515,7 @@ export default function CompanyManagersPage() {
               name="role"
               defaultValue="manager"
               disabled={adding}
-              className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-slate-400"
+              className="h-10 w-full rounded-lg border border-[var(--usus-border)] bg-[var(--usus-surface)] px-3 text-sm text-[var(--usus-text)] outline-none focus:border-[var(--usus-text-muted)]"
             >
               {STAFF_ROLES.map((role) => (
                 <option
@@ -531,7 +531,7 @@ export default function CompanyManagersPage() {
           {addError && (
             <div
               role="alert"
-              className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs leading-5 text-red-600"
+              className="rounded-xl border border-[var(--usus-danger)] bg-[var(--usus-danger-soft)] px-3 py-2.5 text-xs leading-5 text-[var(--usus-danger)]"
             >
               {addError}
             </div>

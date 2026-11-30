@@ -6,6 +6,7 @@ import Link from "next/link";
 import { getLearningPath } from "@/services/learning-path-service";
 
 import type { LearningPathData } from "@/types/learning-path";
+import { PageSkeleton } from "@/components/ui/skeleton";
 
 export default function LearningPathPage() {
   const [data, setData] =
@@ -46,14 +47,12 @@ export default function LearningPathPage() {
   if (!data) {
     return (
       <div className="min-h-full bg-[var(--usus-background)]">
-        <main className="mx-auto w-full max-w-[1440px] px-5 py-16 text-center sm:px-8 lg:px-10 xl:px-12">
-          <p
-            role={error ? "alert" : undefined}
-            className="text-sm text-[var(--usus-text-muted)]"
-          >
-            {error ||
-              "Loading your learning path..."}
-          </p>
+        <main className="mx-auto w-full max-w-[1440px] px-5 py-8 sm:px-8 lg:px-10 xl:px-12">
+          {error ? (
+            <p role="alert" className="text-sm text-[var(--usus-danger)]">{error}</p>
+          ) : (
+            <PageSkeleton variant="learning" />
+          )}
         </main>
       </div>
     );

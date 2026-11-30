@@ -550,7 +550,7 @@ export function ScenarioForm({
         <button
           type="submit"
           disabled={saving}
-          className="cursor-pointer rounded-lg bg-[var(--usus-primary)] px-4 py-2.5 text-xs font-medium text-[#111111] transition-colors hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+          className="cursor-pointer rounded-lg bg-[var(--usus-primary)] px-4 py-2.5 text-xs font-medium text-[var(--usus-on-primary)] transition-colors hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {saving ? "Saving..." : submitLabel}
         </button>

@@ -32,7 +32,7 @@ export function EvaluationActions({
 
           <Link
             href="/history"
-            className="inline-flex items-center justify-center rounded-xl bg-[var(--usus-primary)] px-4 py-2.5 text-sm font-semibold text-black transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--usus-primary-hover)]"
+            className="inline-flex items-center justify-center rounded-xl bg-[var(--usus-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--usus-on-primary)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--usus-primary-hover)]"
           >
             View history
           </Link>

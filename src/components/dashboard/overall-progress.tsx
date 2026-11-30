@@ -26,6 +26,7 @@ export function OverallProgress({
 
   return (
     <section
+    data-walkthrough="overall-progress"
       className="
         rounded-[var(--usus-radius)]
         border

@@ -31,6 +31,8 @@ import {
 
 import { login } from "@/services/auth-service";
 
+import { CardGridSkeleton } from "@/components/ui/skeleton";
+
 type SortOption =
   | "default"
   | "difficulty"
@@ -537,7 +539,7 @@ function ScenarioBrowser({
                   py-2.5
                   text-sm
                   font-semibold
-                  text-[#111111]
+                  text-[var(--usus-on-primary)]
                   transition-all
                   hover:brightness-95
                   hover:shadow-md
@@ -951,13 +953,7 @@ function ScenarioBrowser({
             LOADING
         ================================================= */}
 
-        {loading && (
-          <section className="rounded-2xl border border-[var(--usus-border)] bg-[var(--usus-surface)] px-6 py-16 text-center">
-            <p className="text-sm text-[var(--usus-text-muted)]">
-              Loading scenarios...
-            </p>
-          </section>
-        )}
+        {loading && <CardGridSkeleton count={6} />}
 
         {/* =================================================
             ERROR
@@ -1001,7 +997,7 @@ function ScenarioBrowser({
                       py-2.5
                       text-sm
                       font-semibold
-                      text-[#111111]
+                      text-[var(--usus-on-primary)]
                       transition-all
                       hover:brightness-95
                       hover:shadow-md
@@ -1278,7 +1274,7 @@ function ScenarioBrowser({
 
                 {/* Error */}
                 {tenantError && (
-                  <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  <div className="rounded-xl border border-[var(--usus-danger)] bg-[var(--usus-danger-soft)] px-4 py-3 text-sm text-[var(--usus-danger)]">
                     {tenantError}
                   </div>
                 )}
@@ -1334,7 +1330,7 @@ function ScenarioBrowser({
                       py-3
                       text-sm
                       font-semibold
-                      text-[#111111]
+                      text-[var(--usus-on-primary)]
                       transition-all
                       hover:brightness-95
                       hover:shadow-md
@@ -1462,7 +1458,7 @@ function ScenarioCard({
             py-3
             text-sm
             font-semibold
-            text-[#111111]
+            text-[var(--usus-on-primary)]
             transition-all
             duration-200
             hover:brightness-95
@@ -1566,7 +1562,7 @@ function EmptyState({
             py-2.5
             text-sm
             font-semibold
-            text-[#111111]
+            text-[var(--usus-on-primary)]
             transition-all
             hover:brightness-95
             hover:shadow-md

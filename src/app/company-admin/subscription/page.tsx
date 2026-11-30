@@ -380,7 +380,7 @@ export default function SubscriptionPage() {
                   setSelectedPlan(currentPlan);
                   setActiveModal("plans");
                 }}
-                className="bg-[var(--usus-primary)] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--usus-primary-hover)]"
+                className="bg-[var(--usus-primary)] px-5 py-2.5 text-sm font-medium text-[var(--usus-on-primary)] transition-colors hover:bg-[var(--usus-primary-hover)]"
               >
                 Update plan
               </button>
@@ -830,7 +830,7 @@ export default function SubscriptionPage() {
                     <button
                       type="button"
                       onClick={handlePlanChange}
-                      className="bg-[var(--usus-primary)] px-5 py-2.5 text-sm font-medium text-white hover:bg-[var(--usus-primary-hover)]"
+                      className="bg-[var(--usus-primary)] px-5 py-2.5 text-sm font-medium text-[var(--usus-on-primary)] hover:bg-[var(--usus-primary-hover)]"
                     >
                       Continue
                     </button>
@@ -870,7 +870,7 @@ export default function SubscriptionPage() {
                     <button
                       type="button"
                       onClick={handleCancellation}
-                      className="bg-[var(--usus-danger)] px-5 py-2.5 text-sm font-medium text-white"
+                      className="bg-[var(--usus-danger)] px-5 py-2.5 text-sm font-medium text-[var(--usus-on-danger)]"
                     >
                       Confirm cancellation
                     </button>
@@ -950,7 +950,7 @@ export default function SubscriptionPage() {
                     <button
                       type="button"
                       onClick={closeModal}
-                      className="bg-[var(--usus-primary)] px-5 py-2.5 text-sm font-medium text-white"
+                      className="bg-[var(--usus-primary)] px-5 py-2.5 text-sm font-medium text-[var(--usus-on-primary)]"
                     >
                       Close
                     </button>

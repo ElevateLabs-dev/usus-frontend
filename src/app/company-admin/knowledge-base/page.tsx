@@ -1,5 +1,7 @@
 "use client";
 
+import { TableSkeleton } from "@/components/ui/skeleton";
+
 import {
   useCallback,
   useEffect,
@@ -509,7 +511,7 @@ export default function KnowledgeBasePage() {
           <button
             type="button"
             onClick={() => setActiveTab("upload")}
-            className="inline-flex items-center justify-center gap-2 bg-[var(--usus-primary)] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--usus-primary-hover)]"
+            className="inline-flex items-center justify-center gap-2 bg-[var(--usus-primary)] px-5 py-2.5 text-sm font-medium text-[var(--usus-on-primary)] transition-colors hover:bg-[var(--usus-primary-hover)]"
           >
             <Icon name="upload" size={16} />
             Upload documents
@@ -544,9 +546,7 @@ export default function KnowledgeBasePage() {
           </div>
 
           {isLoading ? (
-            <div className="px-6 py-16 text-center text-sm text-[var(--usus-text-muted)]">
-              Loading documents from the backend...
-            </div>
+            <div className="p-5"><TableSkeleton rows={5} columns={4} /></div>
           ) : filteredDocuments.length === 0 ? (
             <div className="px-6 py-16 text-center">
 
@@ -570,7 +570,7 @@ export default function KnowledgeBasePage() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("upload")}
-                  className="mt-5 inline-flex items-center gap-2 bg-[var(--usus-primary)] px-5 py-2.5 text-sm font-medium text-white hover:bg-[var(--usus-primary-hover)]"
+                  className="mt-5 inline-flex items-center gap-2 bg-[var(--usus-primary)] px-5 py-2.5 text-sm font-medium text-[var(--usus-on-primary)] hover:bg-[var(--usus-primary-hover)]"
                 >
                   <Icon name="upload" size={16} />
                   Upload your first document
@@ -776,7 +776,7 @@ export default function KnowledgeBasePage() {
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={isUploading}
-            className="mt-6 bg-[var(--usus-primary)] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[var(--usus-primary-hover)]"
+            className="mt-6 bg-[var(--usus-primary)] px-6 py-3 text-sm font-medium text-[var(--usus-on-primary)] transition-colors hover:bg-[var(--usus-primary-hover)]"
           >
             {isUploading ? "Uploading..." : "Browse files"}
           </button>
@@ -1060,7 +1060,7 @@ export default function KnowledgeBasePage() {
         <button
           type="button"
           onClick={() => setActiveTab("upload")}
-          className="inline-flex items-center justify-center gap-2 self-start bg-[var(--usus-primary)] px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-[var(--usus-primary-hover)] sm:self-auto"
+          className="inline-flex items-center justify-center gap-2 self-start bg-[var(--usus-primary)] px-5 py-3 text-sm font-medium text-[var(--usus-on-primary)] transition-colors hover:bg-[var(--usus-primary-hover)] sm:self-auto"
         >
           <Icon name="upload" size={16} />
           Upload documents
@@ -1207,7 +1207,7 @@ export default function KnowledgeBasePage() {
               <button
                 type="button"
                 onClick={() => deleteDocument(confirmDelete)}
-                className="bg-[var(--usus-danger)] px-4 py-2.5 text-sm font-medium text-white hover:opacity-90"
+                className="bg-[var(--usus-danger)] px-4 py-2.5 text-sm font-medium text-[var(--usus-on-danger)] hover:opacity-90"
               >
                 Delete document
               </button>
@@ -1356,7 +1356,7 @@ function SettingRow({
           }`}
       >
         <span
-          className={`absolute top-1 h-4 w-4 bg-white transition-all ${checked ? "left-6" : "left-1"
+          className={`absolute top-1 h-4 w-4 bg-[var(--usus-surface)] transition-all ${checked ? "left-6" : "left-1"
             }`}
         />
       </button>

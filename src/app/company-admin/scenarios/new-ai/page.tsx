@@ -412,7 +412,7 @@ export default function NewAIScenarioPage() {
               !audience.trim()
             }
             onClick={generateScenario}
-            className="bg-[var(--usus-primary)] px-5 py-3 text-sm font-medium text-[#111111] transition-colors hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="bg-[var(--usus-primary)] px-5 py-3 text-sm font-medium text-[var(--usus-on-primary)] transition-colors hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {generating
               ? "Generating..."
@@ -856,7 +856,7 @@ export default function NewAIScenarioPage() {
                       !scenario.name.trim() ||
                       !scenario.description.trim()
                     }
-                    className="w-full bg-[var(--usus-primary)] px-4 py-3 text-sm font-medium text-[#111111] hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="w-full bg-[var(--usus-primary)] px-4 py-3 text-sm font-medium text-[var(--usus-on-primary)] hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {saving ? "Saving scenario..." : "Accept and save"}
                   </button>

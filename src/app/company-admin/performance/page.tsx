@@ -1,5 +1,7 @@
 "use client";
 
+import { TableSkeleton } from "@/components/ui/skeleton";
+
 import Link from "next/link";
 import { useStaffArea } from "@/hooks/use-staff-area";
 import { useEffect, useState } from "react";
@@ -279,9 +281,7 @@ export default function CompanyPerformancePage() {
             </div>
 
             {loading ? (
-              <div className="px-6 py-14 text-center text-sm text-[var(--usus-text-muted)]">
-                Loading trainees...
-              </div>
+              <TableSkeleton rows={5} columns={5} />
             ) : sortedTeam.length === 0 ? (
               <div className="px-6 py-14 text-center">
                 <p className="text-sm text-[var(--usus-text-muted)]">

@@ -22,7 +22,7 @@ export function TableHeader({
   return (
     <thead
       className={cn(
-        "border-b border-slate-200 bg-slate-50",
+        "border-b border-[var(--usus-border)] bg-[var(--usus-surface-soft)]",
         className
       )}
       {...props}
@@ -44,7 +44,7 @@ export function TableRow({
   return (
     <tr
       className={cn(
-        "border-b border-slate-100 hover:bg-slate-50",
+        "border-b border-[var(--usus-border)] hover:bg-[var(--usus-surface-soft)]",
         className
       )}
       {...props}
@@ -59,7 +59,7 @@ export function TableHead({
   return (
     <th
       className={cn(
-        "px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500",
+        "px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-[var(--usus-text-muted)]",
         className
       )}
       {...props}
@@ -73,7 +73,7 @@ export function TableCell({
 }: React.TdHTMLAttributes<HTMLTableCellElement>) {
   return (
     <td
-      className={cn("px-4 py-4 text-slate-700", className)}
+      className={cn("px-4 py-4 text-[var(--usus-text)]", className)}
       {...props}
     />
   );

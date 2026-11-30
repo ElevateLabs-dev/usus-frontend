@@ -182,13 +182,13 @@ export function ChangePasswordForm() {
           className="
             rounded-xl
             border
-            border-red-200
-            bg-red-50
+            border-[var(--usus-danger)]
+            bg-[var(--usus-danger-soft)]
             px-3
             py-2.5
             text-xs
             leading-5
-            text-red-600
+            text-[var(--usus-danger)]
             dark:border-red-900
             dark:bg-red-950
             dark:text-red-300
@@ -209,7 +209,7 @@ export function ChangePasswordForm() {
           bg-[var(--usus-primary)]
           text-sm
           font-semibold
-          text-[#111111]
+          text-[var(--usus-on-primary)]
           transition-colors
           hover:bg-[var(--usus-primary-hover)]
           disabled:cursor-not-allowed
