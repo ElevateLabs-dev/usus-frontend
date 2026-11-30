@@ -1,5 +1,7 @@
 "use client";
 
+import { PageSkeleton } from "@/components/ui/skeleton";
+
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Clock, Phone, Play } from "lucide-react";
@@ -71,11 +73,9 @@ export default function ScenarioBriefPage({
 
   if (loading) {
     return (
-      <main className="min-h-full bg-[var(--usus-background)]">
-        <div className="mx-auto max-w-4xl px-5 py-16 text-center sm:px-8">
-          <p className="text-sm text-[var(--usus-text-muted)]">
-            Loading scenario...
-          </p>
+      <main className="min-h-full bg-[var(--usus-background)] px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-5xl">
+          <PageSkeleton variant="detail" />
         </div>
       </main>
     );
@@ -106,7 +106,7 @@ export default function ScenarioBriefPage({
               py-3
               text-sm
               font-semibold
-              text-[#111111]
+              text-[var(--usus-on-primary)]
               transition-all
               hover:brightness-95
               hover:shadow-md
@@ -491,7 +491,7 @@ export default function ScenarioBriefPage({
                   py-3.5
                   text-sm
                   font-bold
-                  text-[#111111]
+                  text-[var(--usus-on-primary)]
                   transition-all
                   duration-200
                   hover:brightness-95

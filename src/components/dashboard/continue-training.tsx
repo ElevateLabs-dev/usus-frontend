@@ -17,7 +17,7 @@ export function ContinueTraining({
   items,
 }: ContinueTrainingProps) {
   return (
-    <section>
+    <section data-walkthrough="continue-training">
       <div className="mb-4 flex items-end justify-between">
         <div>
           <h2 className="text-lg font-semibold text-[var(--usus-text)]">

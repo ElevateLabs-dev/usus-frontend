@@ -18,6 +18,7 @@ export function RecentSessions({
 }: RecentSessionsProps) {
   return (
     <section
+    data-walkthrough="recent-sessions"
       className="
         overflow-hidden
         rounded-[var(--usus-radius)]

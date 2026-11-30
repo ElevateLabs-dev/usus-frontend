@@ -200,7 +200,7 @@ export default function CompanyAccountsPage() {
             <button
               type="button"
               onClick={createCompanyAccount}
-              className="w-fit cursor-pointer rounded-lg bg-[var(--usus-primary)] px-4 py-2 text-xs font-medium text-[#111111] transition-colors hover:bg-[var(--usus-primary-hover)]"
+              className="w-fit cursor-pointer rounded-lg bg-[var(--usus-primary)] px-4 py-2 text-xs font-medium text-[var(--usus-on-primary)] transition-colors hover:bg-[var(--usus-primary-hover)]"
             >
               Create Company Account
             </button>

@@ -18,7 +18,7 @@ export function RecommendedScenarios({
   scenarios,
 }: RecommendedScenariosProps) {
   return (
-    <section>
+    <section data-walkthrough="recommended-scenarios">
       <div className="mb-4">
         <h2 className="text-lg font-semibold text-[var(--usus-text)]">
           Recommended scenarios

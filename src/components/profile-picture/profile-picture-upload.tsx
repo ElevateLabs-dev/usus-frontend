@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 
 const DEFAULT_AVATAR = '/avatar/usus-avatar.avif';
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_FILE_SIZE = 2 * 1024 * 1024;
 const CROP_SIZE = 112;
 const OUTPUT_SIZE = 512;
 const MIN_ZOOM = 1;
@@ -129,7 +129,7 @@ export default function ProfilePictureUpload({
     }
 
     if (file.size > MAX_FILE_SIZE) {
-      setError('Your image must be 5 MB or smaller.');
+      setError('Your image must be 2 MB or smaller.');
       return;
     }
 
@@ -414,7 +414,7 @@ export default function ProfilePictureUpload({
             absolute bottom-0 right-0 flex h-9 w-9
             items-center justify-center rounded-full
             border-2 border-[var(--usus-border-soft)]
-            bg-[var(--usus-primary)] text-black shadow-md
+            bg-[var(--usus-primary)] text-[var(--usus-on-primary)] shadow-md
             transition hover:opacity-90 disabled:cursor-not-allowed
             disabled:opacity-50
           "
@@ -524,7 +524,7 @@ export default function ProfilePictureUpload({
             className="
               mt-5 flex w-full items-center justify-center gap-2
               rounded-lg bg-[var(--usus-primary)] px-4 py-3
-              text-sm font-semibold text-black transition
+              text-sm font-semibold text-[var(--usus-on-primary)] transition
               hover:opacity-90 disabled:cursor-not-allowed
               disabled:opacity-50
             "

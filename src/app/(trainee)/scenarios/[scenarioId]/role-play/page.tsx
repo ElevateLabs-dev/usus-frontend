@@ -1,5 +1,7 @@
 "use client";
 
+import { PageSkeleton } from "@/components/ui/skeleton";
+
 import {
   use,
   useEffect,
@@ -632,11 +634,9 @@ export default function RolePlayPage({
 
   if (loadingScenario) {
     return (
-      <main className="min-h-full bg-[var(--usus-background)]">
-        <div className="mx-auto max-w-3xl px-5 py-16 text-center sm:px-8">
-          <p className="text-sm text-[var(--usus-text-muted)]">
-            Loading scenario...
-          </p>
+      <main className="min-h-full bg-[var(--usus-background)] px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-5xl">
+          <PageSkeleton variant="detail" />
         </div>
       </main>
     );
@@ -675,7 +675,7 @@ export default function RolePlayPage({
               py-3
               text-sm
               font-semibold
-              text-[#111111]
+              text-[var(--usus-on-primary)]
               transition-all
               hover:brightness-95
               hover:shadow-md

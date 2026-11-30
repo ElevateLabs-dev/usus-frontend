@@ -7,6 +7,7 @@ import { getHistory } from "@/services/history";
 import type { HistorySession } from "@/types/history";
 
 import { SessionHistory } from "@/components/history/session-history";
+import { TableSkeleton } from "@/components/ui/skeleton";
 
 export default function HistoryPage() {
   const [sessions, setSessions] =
@@ -94,9 +95,7 @@ export default function HistoryPage() {
 
       {/* Session history */}
       {loading ? (
-        <p className="text-sm text-[var(--usus-text-muted)]">
-          Loading your history...
-        </p>
+        <TableSkeleton rows={7} columns={5} />
       ) : error ? (
         <p
           role="alert"

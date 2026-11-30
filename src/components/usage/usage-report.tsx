@@ -6,6 +6,8 @@ import {
   useState,
 } from "react";
 
+import { UsageSkeleton } from "@/components/ui/skeleton";
+
 import type {
   SessionUsage,
   UsageReport,
@@ -112,7 +114,7 @@ export function UsageReportView({
                   className={[
                     "cursor-pointer rounded-lg border px-3 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
                     days === period
-                      ? "border-[var(--usus-primary)] bg-[var(--usus-primary)] text-black"
+                      ? "border-[var(--usus-primary)] bg-[var(--usus-primary)] text-[var(--usus-text)]"
                       : "border-[var(--usus-border)] bg-[var(--usus-surface)] text-[var(--usus-text)] hover:border-[var(--usus-primary)]",
                   ].join(" ")}
                 >
@@ -131,6 +133,10 @@ export function UsageReportView({
             </div>
           )}
 
+          {loading && !report ? (
+            <div className="mt-8"><UsageSkeleton /></div>
+          ) : (
+          <>
           {/* Totals */}
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <TotalCard
@@ -242,6 +248,8 @@ export function UsageReportView({
               </Table>
             )}
           </Panel>
+          </>
+          )}
         </div>
       </section>
     </div>

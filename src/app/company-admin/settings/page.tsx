@@ -1,5 +1,7 @@
 "use client";
 
+import { PageSkeleton } from "@/components/ui/skeleton";
+
 import { useEffect, useState } from "react";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import Image from "next/image";
@@ -25,7 +27,7 @@ const inputClassName =
   "h-10 w-full rounded-lg border border-[var(--usus-border)] bg-[var(--usus-surface)] px-3 text-sm text-[var(--usus-text)] outline-none transition-colors placeholder:text-[var(--usus-text-soft)] focus:border-[var(--usus-primary)] focus:ring-2 focus:ring-[var(--usus-primary-soft)] disabled:opacity-60 sm:max-w-xs";
 
 const buttonClassName =
-  "w-fit cursor-pointer rounded-lg bg-[var(--usus-primary)] px-4 py-2 text-xs font-medium text-[#111111] transition-colors hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60";
+  "w-fit cursor-pointer rounded-lg bg-[var(--usus-primary)] px-4 py-2 text-xs font-medium text-[var(--usus-on-primary)] transition-colors hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60";
 
 function formatDate(value: string) {
   return new Date(value).toLocaleDateString(undefined, {
@@ -63,6 +65,8 @@ export default function CompanySettingsPage() {
 
   const [message, setMessage] = useState<Message>(null);
 
+  const [initialLoading, setInitialLoading] = useState(true);
+
   /*
    * ============================================================
    * LOAD SETTINGS
@@ -92,6 +96,9 @@ export default function CompanySettingsPage() {
                 : "Unable to load the settings.",
           });
         }
+      })
+      .finally(() => {
+        if (!cancelled) setInitialLoading(false);
       });
 
     return () => {
@@ -363,6 +370,10 @@ export default function CompanySettingsPage() {
   // Show selected preview first, then saved logo.
   const displayedLogo =
     logoPreview || organisation?.logo_url || null;
+
+  if (initialLoading) {
+    return <section className="px-6 py-8 md:px-8 md:py-10"><PageSkeleton variant="form" /></section>;
+  }
 
   return (
     <div className="min-h-full bg-[var(--usus-background)]">

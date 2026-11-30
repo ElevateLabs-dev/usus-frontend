@@ -14,13 +14,13 @@ export function ErrorState({
 }: ErrorStateProps) {
   return (
     <div className="flex min-h-40 flex-col items-center justify-center gap-3 text-center">
-      <AlertCircle className="text-red-500" size={28} />
+      <AlertCircle className="text-[var(--usus-danger)]" size={28} />
 
-      <h3 className="font-semibold text-slate-900">
+      <h3 className="font-semibold text-[var(--usus-text)]">
         {title}
       </h3>
 
-      <p className="max-w-md text-sm text-slate-500">
+      <p className="max-w-md text-sm text-[var(--usus-text-muted)]">
         {message}
       </p>
 

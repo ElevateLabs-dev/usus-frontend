@@ -28,7 +28,7 @@ import {
 } from "@/hooks/use-auth-user";
 
 
-export default function ProfilePage() {
+import { PageSkeleton } from "@/components/ui/skeleton";\n\nexport default function ProfilePage() {
 
   const router =
     useRouter();

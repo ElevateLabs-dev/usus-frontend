@@ -12,6 +12,7 @@ export function SkillPerformance({
 }: SkillPerformanceProps) {
   return (
     <section
+    data-walkthrough="skill-performance"
       className="
         rounded-[var(--usus-radius)]
         border

@@ -189,7 +189,7 @@ export default function PlatformSettingsPage() {
                 >
                   <span
                     className={[
-                      "absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200",
+                      "absolute top-1 h-4 w-4 rounded-full bg-[var(--usus-surface)] shadow-sm transition-transform duration-200",
                       maintenanceMode
                         ? "left-6"
                         : "left-1",
@@ -274,7 +274,7 @@ export default function PlatformSettingsPage() {
               type="button"
               onClick={handleSave}
               disabled={!hasChanges || saving}
-              className="cursor-pointer rounded-lg bg-[var(--usus-primary)] px-4 py-2.5 text-xs font-medium text-[#111111] transition-colors hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="cursor-pointer rounded-lg bg-[var(--usus-primary)] px-4 py-2.5 text-xs font-medium text-[var(--usus-on-primary)] transition-colors hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving ? "Saving..." : "Save Changes"}
             </button>

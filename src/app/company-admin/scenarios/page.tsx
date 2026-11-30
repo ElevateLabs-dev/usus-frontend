@@ -1,5 +1,7 @@
 "use client";
 
+import { TableSkeleton } from "@/components/ui/skeleton";
+
 import Link from "next/link";
 import { useStaffArea } from "@/hooks/use-staff-area";
 import {
@@ -200,7 +202,7 @@ export default function CompanyTrainingPage() {
             <button
               type="button"
               onClick={() => setShowCreateModal(true)}
-              className="w-fit cursor-pointer rounded-lg bg-[var(--usus-primary)] px-4 py-2 text-xs font-medium text-[#111111] transition-colors hover:bg-[var(--usus-primary-hover)]"
+              className="w-fit cursor-pointer rounded-lg bg-[var(--usus-primary)] px-4 py-2 text-xs font-medium text-[var(--usus-on-primary)] transition-colors hover:bg-[var(--usus-primary-hover)]"
             >
               + New Scenario
             </button>
@@ -243,9 +245,7 @@ export default function CompanyTrainingPage() {
 
             {/* Loading and scenario list */}
             {loading ? (
-              <div className="px-6 py-14 text-center text-sm text-[var(--usus-text-muted)]">
-                Loading scenarios...
-              </div>
+              <TableSkeleton rows={5} columns={5} />
             ) : visible.length === 0 ? (
               <div className="px-6 py-14 text-center text-sm text-[var(--usus-text-muted)]">
                 {view === "active"

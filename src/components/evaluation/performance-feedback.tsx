@@ -33,7 +33,7 @@ function FeedbackList({
             <span
               className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                 type === "positive"
-                  ? "bg-[var(--usus-primary)] text-black"
+                  ? "bg-[var(--usus-primary)] text-[var(--usus-on-primary)]"
                   : "border border-[var(--usus-border)] text-[var(--usus-text-muted)]"
               }`}
             >

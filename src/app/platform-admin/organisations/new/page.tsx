@@ -222,7 +222,7 @@ export default function CreateOrganisationPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="rounded-lg bg-[var(--usus-primary)] px-4 py-2.5 text-xs font-medium text-[#111111] transition-colors hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-lg bg-[var(--usus-primary)] px-4 py-2.5 text-xs font-medium text-[var(--usus-on-primary)] transition-colors hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading
                   ? "Creating..."

@@ -18,11 +18,13 @@ export default function TraineeLayout({
       allowedRoles={["trainee", "platform_admin"]}
     >
       <div className="min-h-screen overflow-x-hidden bg-[var(--usus-background)] text-[var(--usus-text)]">
+
         <TraineeHeader
           onMenuClick={() => setSidebarOpen(true)}
         />
 
         <div className="pt-[72px] md:pt-[90px]">
+
           <TraineeSidebar
             open={sidebarOpen}
             onClose={() => setSidebarOpen(false)}
@@ -31,8 +33,10 @@ export default function TraineeLayout({
           <main className="min-w-0 overflow-x-hidden pt-4 md:ml-64 md:pt-6">
             {children}
           </main>
+
         </div>
+
       </div>
     </RoleGuard>
   );
-};
+}

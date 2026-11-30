@@ -115,7 +115,7 @@ export function DashboardHeader({
                 bg-[var(--usus-primary)]
                 text-sm
                 font-bold
-                text-black
+                text-[var(--usus-on-primary)]
               "
             >
               {initial}

@@ -44,7 +44,7 @@ export function RoleNavigation({
             className={[
               "flex w-full cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200",
               active
-                ? "bg-[var(--usus-primary)] text-black"
+                ? "bg-[var(--usus-primary)] text-[var(--usus-on-primary)]"
                 : "text-[var(--usus-text-secondary)] hover:bg-[var(--usus-surface-hover)] hover:text-[var(--usus-text)]",
             ].join(" ")}
           >

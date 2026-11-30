@@ -22,11 +22,11 @@ export function Badge({
       className={cn(
         "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium",
 
-        variant === "default" && "bg-slate-100 text-slate-700",
-        variant === "success" && "bg-emerald-50 text-emerald-700",
-        variant === "warning" && "bg-amber-50 text-amber-700",
-        variant === "danger" && "bg-red-50 text-red-700",
-        variant === "info" && "bg-blue-50 text-blue-700",
+        variant === "default" && "bg-[var(--usus-surface-soft)] text-[var(--usus-text)]",
+        variant === "success" && "bg-[var(--usus-success-soft)] text-[var(--usus-success)]",
+        variant === "warning" && "bg-[var(--usus-warning-soft)] text-[var(--usus-warning)]",
+        variant === "danger" && "bg-[var(--usus-danger-soft)] text-[var(--usus-danger)]",
+        variant === "info" && "bg-[var(--usus-primary-soft)] text-blue-700",
 
         className
       )}

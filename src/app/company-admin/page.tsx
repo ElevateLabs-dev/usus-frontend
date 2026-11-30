@@ -1,5 +1,7 @@
 "use client";
 
+import { PageSkeleton } from "@/components/ui/skeleton";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -112,6 +114,10 @@ export default function CompanyAdminPage() {
   /* ============================================================
      DASHBOARD UI
   ============================================================ */
+
+  if ((!organisation || !team) && !error) {
+    return <main className="w-full min-w-0"><PageSkeleton variant="dashboard" /></main>;
+  }
 
   return (
     <main className="w-full min-w-0 space-y-8">

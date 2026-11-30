@@ -154,7 +154,7 @@ export function TraineeHeader({
                     overflow-hidden rounded-full
                     border border-[var(--usus-border-soft)]
                     bg-[var(--usus-primary)]
-                    text-sm font-bold text-black
+                    text-sm font-bold text-[var(--usus-on-primary)]
                     transition-all duration-200
                     md:group-hover:ring-2
                     md:group-hover:ring-[var(--usus-primary)]
@@ -227,7 +227,7 @@ export function TraineeHeader({
                         overflow-hidden rounded-full
                         border border-[var(--usus-border-soft)]
                         bg-[var(--usus-primary)]
-                        text-xs font-bold text-black
+                        text-xs font-bold text-[var(--usus-on-primary)]
                       "
                     >
                       <Image

@@ -57,7 +57,9 @@ export function TraineeSidebar({ open = false, onClose }: TraineeSidebarProps) {
             </button>
           </div>
 
-          <nav className="flex-1 space-y-1 overflow-y-auto p-4">
+          <nav 
+          data-walkthrough="trainee-navigation"
+          className="flex-1 space-y-1 overflow-y-auto p-4">
             {navigation.map((item) => {
               const Icon = item.icon;
               const isActive =
@@ -71,7 +73,7 @@ export function TraineeSidebar({ open = false, onClose }: TraineeSidebarProps) {
                   className={[
                     "flex w-full cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200",
                     isActive
-                      ? "bg-[var(--usus-primary)] text-black"
+                      ? "bg-[var(--usus-primary)] text-[var(--usus-on-primary)]"
                       : "text-[var(--usus-text-secondary)] hover:bg-[var(--usus-surface-hover)] hover:text-[var(--usus-text)]",
                   ].join(" ")}
                 >

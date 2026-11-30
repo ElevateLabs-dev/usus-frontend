@@ -59,7 +59,7 @@ function ActionIcon({
 
 export function QuickActions() {
   return (
-    <section>
+    <section data-walkthrough="quick-actions">
       <div className="mb-4">
         <h2 className="text-lg font-semibold text-[var(--usus-text)]">
           Quick actions

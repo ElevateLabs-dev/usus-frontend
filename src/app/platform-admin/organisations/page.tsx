@@ -124,7 +124,7 @@ export default function OrganisationsPage() {
 
             <Link
               href="/platform-admin/organisations/new"
-              className="w-fit rounded-lg bg-[var(--usus-primary)] px-4 py-2 text-xs font-medium text-[#111111] transition-colors hover:bg-[var(--usus-primary-hover)]"
+              className="w-fit rounded-lg bg-[var(--usus-primary)] px-4 py-2 text-xs font-medium text-[var(--usus-on-primary)] transition-colors hover:bg-[var(--usus-primary-hover)]"
             >
               Create Organisation
             </Link>

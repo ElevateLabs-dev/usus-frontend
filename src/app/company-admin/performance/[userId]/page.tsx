@@ -1,5 +1,7 @@
 "use client";
 
+import { DetailSkeleton } from "@/components/ui/skeleton";
+
 import Link from "next/link";
 import { useStaffArea } from "@/hooks/use-staff-area";
 import { useParams } from "next/navigation";
@@ -123,11 +125,7 @@ export default function TraineePerformancePage() {
             </div>
           )}
 
-          {!report && !error && (
-            <p className="text-sm text-[var(--usus-text-muted)]">
-              Loading report...
-            </p>
-          )}
+          {!report && !error && <DetailSkeleton />}
 
           {report && (
             <>

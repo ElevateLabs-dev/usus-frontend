@@ -95,7 +95,7 @@ export function SimulationHeader({
             transition-all duration-200
             hover:border-[var(--usus-danger)]
             hover:bg-[var(--usus-danger)]
-            hover:text-white
+            hover:text-[var(--usus-on-danger)]
           "
         >
           <LogOut size={14} />

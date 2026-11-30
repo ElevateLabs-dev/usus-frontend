@@ -107,7 +107,7 @@ export function VoiceCall({
               type="button"
               onClick={onStart}
               disabled={starting}
-              className="flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--usus-primary)] px-5 py-3 text-sm font-bold text-[#111111] transition-all hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--usus-primary)] px-5 py-3 text-sm font-bold text-[var(--usus-on-primary)] transition-all hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Phone size={16} />
               {starting
@@ -137,7 +137,7 @@ export function VoiceCall({
               <button
                 type="button"
                 onClick={onHangUp}
-                className="flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--usus-danger)] px-5 py-3 text-sm font-bold text-white transition-all hover:brightness-95"
+                className="flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--usus-danger)] px-5 py-3 text-sm font-bold text-[var(--usus-on-danger)] transition-all hover:brightness-95"
               >
                 <PhoneOff size={16} />
                 Hang up & get feedback
