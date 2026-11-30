@@ -268,19 +268,19 @@ export function OrganisationSetupChecklist({
 
       {/* CHECKLIST PANEL */}
       <aside
-        className="usus-setup-checklist-panel"
-        aria-label="Organisation setup checklist"
-        aria-hidden={!isOpen}
-        className={`
-          fixed bottom-0 right-0 top-0 z-[100]
-          flex w-[min(100%,380px)] flex-col
-          border-l border-[var(--usus-border)]
-          bg-[var(--usus-surface)]
-          shadow-2xl
-          transition-transform duration-300 ease-in-out
-          ${isOpen ? "translate-x-0" : "translate-x-full"}
-        `}
-      >
+  aria-label="Organisation setup checklist"
+  aria-hidden={!isOpen}
+  className={`
+    usus-setup-checklist-panel
+    fixed bottom-0 right-0 top-0 z-[100]
+    flex w-[min(100%,380px)] flex-col
+    border-l border-[var(--usus-border)]
+    bg-[var(--usus-surface)]
+    shadow-2xl
+    transition-transform duration-300 ease-in-out
+    ${isOpen ? "translate-x-0" : "translate-x-full"}
+  `}
+>
         {/* HEADER */}
         <div
           className="
