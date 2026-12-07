@@ -14,6 +14,9 @@ import {
 
 import {
   deleteKnowledgeBaseDocument,
+  getKnowledgeBaseSettings,
+  retryKnowledgeBaseDocument,
+  updateKnowledgeBaseSettings,
   getKnowledgeBaseDocument,
   getKnowledgeBaseDocuments,
   uploadKnowledgeBaseDocument,
@@ -202,8 +205,10 @@ export default function KnowledgeBasePage() {
   const [uploadMessage, setUploadMessage] = useState("");
   const [selectedDocument, setSelectedDocument] = useState<string[]>([]);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
-  const [autoIndex, setAutoIndex] = useState(true);
-  const [notifyOnCompletion, setNotifyOnCompletion] = useState(true);
+  const [useForEvaluation, setUseForEvaluation] = useState<boolean | null>(null);
+  const [savingSetting, setSavingSetting] = useState(false);
+  const [settingMessage, setSettingMessage] = useState("");
+  const [retrying, setRetrying] = useState<string[]>([]);
 
   const refreshDocuments = useCallback(async (showLoading = false) => {
     if (showLoading) setIsRefreshing(true);
@@ -249,6 +254,15 @@ export default function KnowledgeBasePage() {
     }
 
     void loadDocuments();
+
+    // Settings load on their own: the documents still show if this fails.
+    getKnowledgeBaseSettings()
+      .then((settings) => {
+        if (active) setUseForEvaluation(settings.use_for_evaluation);
+      })
+      .catch(() => {
+        if (active) setSettingMessage("The settings could not be loaded.");
+      });
 
     return () => {
       active = false;
@@ -388,6 +402,42 @@ export default function KnowledgeBasePage() {
       setUploadMessage("Document deleted.");
     } catch (error) {
       setPageError(error instanceof Error ? error.message : "Unable to delete document.");
+    }
+  }
+
+  async function retryDocument(id: string) {
+    setRetrying((current) => [...current, id]);
+    setPageError("");
+
+    try {
+      const updated = await retryKnowledgeBaseDocument(id);
+      setDocuments((current) =>
+        current.map((document) => (document.id === id ? updated : document)),
+      );
+      setUploadMessage("Processing the document again.");
+    } catch (error) {
+      setPageError(
+        error instanceof Error ? error.message : "Unable to retry the document.",
+      );
+    } finally {
+      setRetrying((current) => current.filter((item) => item !== id));
+    }
+  }
+
+  async function changeUseForEvaluation(value: boolean) {
+    setSavingSetting(true);
+    setSettingMessage("");
+
+    try {
+      const settings = await updateKnowledgeBaseSettings(value);
+      setUseForEvaluation(settings.use_for_evaluation);
+      setSettingMessage("Saved. It applies to sessions evaluated from now on.");
+    } catch (error) {
+      setSettingMessage(
+        error instanceof Error ? error.message : "Unable to save the setting.",
+      );
+    } finally {
+      setSavingSetting(false);
     }
   }
 
@@ -701,7 +751,18 @@ export default function KnowledgeBasePage() {
                         {formatDate(document.created_at)}
                       </td>
 
-                      <td className="px-4 py-4 text-right">
+                      <td className="space-x-2 whitespace-nowrap px-4 py-4 text-right">
+                        {document.status === "failed" && (
+                          <button
+                            type="button"
+                            onClick={() => void retryDocument(document.id)}
+                            disabled={retrying.includes(document.id)}
+                            className="inline-flex items-center gap-1.5 border border-[var(--usus-border)] px-3 py-2 text-xs font-medium text-[var(--usus-primary)] transition-colors hover:bg-[var(--usus-surface-soft)] disabled:opacity-50"
+                          >
+                            {retrying.includes(document.id) ? "Retrying…" : "Retry"}
+                          </button>
+                        )}
+
                         <button
                           type="button"
                           onClick={() =>
@@ -950,27 +1011,27 @@ export default function KnowledgeBasePage() {
           </h2>
 
           <p className="mt-2 text-sm text-[var(--usus-text-muted)]">
-            Configure how your organisation&apos;s documents are managed.
+            Choose how your organisation&apos;s documents are used. Documents are indexed automatically after upload.
           </p>
         </div>
 
         <div className="divide-y divide-[var(--usus-border)] border border-[var(--usus-border)] bg-[var(--usus-surface)]">
 
           <SettingRow
-            title="Automatic indexing"
-            description="Document processing is handled automatically by the backend. This control is a local preference and is not saved by the API."
-            checked={autoIndex}
-            onChange={setAutoIndex}
-          />
-
-          <SettingRow
-            title="Processing notifications"
-            description="The current API does not provide notification settings. This control is a local preference only."
-            checked={notifyOnCompletion}
-            onChange={setNotifyOnCompletion}
+            title="Check trainees against your documents"
+            description="When on, evaluations also compare what trainees say with the most relevant parts of your documents (for example your policies). Scenario suggestions always use your documents."
+            checked={useForEvaluation ?? false}
+            disabled={useForEvaluation === null || savingSetting}
+            onChange={(value) => void changeUseForEvaluation(value)}
           />
 
         </div>
+
+        {settingMessage && (
+          <p role="status" className="text-xs text-[var(--usus-text-muted)]">
+            {settingMessage}
+          </p>
+        )}
 
         <div className="border border-[var(--usus-border)] bg-[var(--usus-surface)] p-5">
 
@@ -1325,11 +1386,13 @@ function SettingRow({
   title,
   description,
   checked,
+  disabled = false,
   onChange,
 }: {
   title: string;
   description: string;
   checked: boolean;
+  disabled?: boolean;
   onChange: (value: boolean) => void;
 }) {
   return (
@@ -1349,8 +1412,10 @@ function SettingRow({
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={title}
+        disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative mt-1 h-6 w-11 shrink-0 transition-colors ${checked
+        className={`relative mt-1 h-6 w-11 shrink-0 transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${checked
             ? "bg-[var(--usus-primary)]"
             : "bg-[var(--usus-border)]"
           }`}

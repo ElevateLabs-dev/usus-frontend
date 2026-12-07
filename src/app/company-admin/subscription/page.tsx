@@ -1,83 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-type Plan = {
-  name: string;
-  price: number;
-  description: string;
-  features: string[];
+import { ErrorState } from "@/components/ui/error-state";
+import { ProgressBar } from "@/components/ui/progress-bar";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import {
+  cancelSubscription,
+  changePlan,
+  getPlans,
+  getSubscription,
+  openBillingPortal,
+  startCheckout,
+  type Plan,
+  type PlanKey,
+  type Subscription,
+} from "@/services/billing-service";
+
+/* After paying, the payment provider confirms within a few seconds. */
+const CONFIRM_POLL_MS = 3000;
+const CONFIRM_TIMEOUT_MS = 60000;
+
+type Notice = {
+  tone: "info" | "success" | "warning";
+  text: string;
 };
-
-type Invoice = {
-  id: string;
-  date: string;
-  description: string;
-  amount: number;
-  status: "Paid" | "Pending" | "Failed";
-};
-
-const plans: Plan[] = [
-  {
-    name: "Starter",
-    price: 49,
-    description: "For small teams getting started with AI training.",
-    features: [
-      "Up to 25 trainees",
-      "Basic AI scenarios",
-      "Knowledge base access",
-      "Standard support",
-    ],
-  },
-  {
-    name: "Professional",
-    price: 99,
-    description: "For growing organisations that need more flexibility.",
-    features: [
-      "Up to 100 trainees",
-      "Advanced AI scenarios",
-      "Expanded knowledge base",
-      "Team performance analytics",
-      "Priority support",
-    ],
-  },
-  {
-    name: "Enterprise",
-    price: 0,
-    description: "For larger organisations with specific requirements.",
-    features: [
-      "Custom trainee limits",
-      "Advanced AI capabilities",
-      "Custom integrations",
-      "Dedicated support",
-      "Flexible billing",
-    ],
-  },
-];
-
-const initialInvoices: Invoice[] = [
-  {
-    id: "INV-2026-001",
-    date: "23 Nov 2026",
-    description: "Professional subscription",
-    amount: 99,
-    status: "Paid",
-  },
-  {
-    id: "INV-2026-002",
-    date: "23 Oct 2026",
-    description: "Professional subscription",
-    amount: 99,
-    status: "Paid",
-  },
-  {
-    id: "INV-2026-003",
-    date: "23 Sep 2026",
-    description: "Professional subscription",
-    amount: 99,
-    status: "Paid",
-  },
-];
 
 function Icon({
   name,
@@ -171,61 +118,267 @@ function Icon({
   }
 }
 
-function formatCurrency(amount: number) {
+function formatCurrency(amount: number | string | null | undefined) {
+  const value = typeof amount === "string" ? Number(amount) : amount ?? 0;
+
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-  }).format(amount);
+  }).format(Number.isFinite(value) ? value : 0);
+}
+
+function formatDate(value: string | null) {
+  if (!value) return "—";
+
+  return new Date(value).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+function shortDate(value: string | null) {
+  if (!value) return "—";
+
+  return new Date(value).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+  });
+}
+
+function errorText(error: unknown) {
+  return error instanceof Error
+    ? error.message
+    : "Something went wrong. Please try again.";
+}
+
+/** Strip ?checkout=... from the address bar without reloading. */
+function clearCheckoutParam() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("checkout");
+  window.history.replaceState(null, "", url.pathname + url.search);
 }
 
 export default function SubscriptionPage() {
-  const [currentPlan, setCurrentPlan] = useState("Professional");
-  const [billingCycle, setBillingCycle] = useState<
-    "Monthly" | "Yearly"
-  >("Monthly");
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
-  const [activeModal, setActiveModal] = useState<
-    "plans" | "cancel" | "payment" | null
-  >(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
-  const [selectedPlan, setSelectedPlan] = useState("Professional");
-  const [paymentNotice, setPaymentNotice] = useState("");
-
-  const [invoices] = useState(initialInvoices);
-
-  const [cancelled, setCancelled] = useState(false);
-
-  const currentPlanDetails = plans.find(
-    (plan) => plan.name === currentPlan,
+  const [activeModal, setActiveModal] = useState<"plans" | "cancel" | null>(
+    null,
   );
+  const [selectedPlan, setSelectedPlan] = useState<PlanKey | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
+  const [modalError, setModalError] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
 
-  const currentPrice =
-    currentPlanDetails?.price ?? 0;
+  const pollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const renewalDate = "23 December 2026";
+  const load = useCallback(async () => {
+    try {
+      const [planList, current] = await Promise.all([
+        getPlans(),
+        getSubscription(),
+      ]);
+
+      setPlans(planList);
+      setSubscription(current);
+    } catch (error) {
+      setLoadError(errorText(error));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  /* Back from checkout: wait until the payment is confirmed. */
+  const waitForPayment = useCallback(() => {
+    const started = Date.now();
+    setConfirming(true);
+
+    const check = async () => {
+      try {
+        const current = await getSubscription();
+        setSubscription(current);
+
+        if (current.active) {
+          setConfirming(false);
+          setNotice({
+            tone: "success",
+            text: "Payment confirmed. Your subscription is active.",
+          });
+          return;
+        }
+      } catch {
+        // Keep trying until the timeout.
+      }
+
+      if (Date.now() - started > CONFIRM_TIMEOUT_MS) {
+        setConfirming(false);
+        setNotice({
+          tone: "warning",
+          text: "We haven't received the payment confirmation yet. Refresh this page in a minute; if it still isn't active, contact support.",
+        });
+        return;
+      }
+
+      pollTimer.current = setTimeout(check, CONFIRM_POLL_MS);
+    };
+
+    void check();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const result = new URLSearchParams(window.location.search).get(
+      "checkout",
+    );
+
+    Promise.all([getPlans(), getSubscription()])
+      .then(([planList, current]) => {
+        if (cancelled) return;
+
+        setPlans(planList);
+        setSubscription(current);
+
+        if (result === "success") {
+          if (current.active) {
+            setNotice({
+              tone: "success",
+              text: "Payment confirmed. Your subscription is active.",
+            });
+          } else {
+            waitForPayment();
+          }
+        } else if (result === "cancelled") {
+          setNotice({
+            tone: "info",
+            text: "Checkout was cancelled. You have not been charged.",
+          });
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) setLoadError(errorText(error));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+        if (result) clearCheckoutParam();
+      });
+
+    return () => {
+      cancelled = true;
+      if (pollTimer.current) clearTimeout(pollTimer.current);
+    };
+  }, [waitForPayment]);
 
   function closeModal() {
     setActiveModal(null);
-    setPaymentNotice("");
+    setModalError("");
+    setCancelReason("");
   }
 
-  function handlePlanChange() {
-    if (selectedPlan === "Enterprise") {
-      setPaymentNotice(
-        "Please contact our sales team to discuss Enterprise pricing.",
-      );
+  async function handleSubscribe(plan: PlanKey) {
+    setBusy(`subscribe-${plan}`);
+    setNotice(null);
+
+    try {
+      const checkout = await startCheckout(plan);
+      window.location.assign(checkout.checkout_url);
+    } catch (error) {
+      setNotice({ tone: "warning", text: errorText(error) });
+      setBusy(null);
+    }
+  }
+
+  async function handlePlanChange() {
+    if (!selectedPlan || selectedPlan === subscription?.plan) {
+      closeModal();
       return;
     }
 
-    setCurrentPlan(selectedPlan);
-    setActiveModal(null);
-    setPaymentNotice("");
+    setBusy("change");
+    setModalError("");
+
+    try {
+      const updated = await changePlan(selectedPlan);
+      setSubscription(updated);
+      closeModal();
+      setNotice({
+        tone: "success",
+        text: "Your plan has been changed. Any difference for this month is charged or credited now.",
+      });
+    } catch (error) {
+      setModalError(errorText(error));
+    } finally {
+      setBusy(null);
+    }
   }
 
-  function handleCancellation() {
-    setCancelled(true);
-    setActiveModal(null);
+  async function handleCancellation() {
+    setBusy("cancel");
+    setModalError("");
+
+    try {
+      const updated = await cancelSubscription(cancelReason);
+      setSubscription(updated);
+      closeModal();
+      setNotice({
+        tone: "info",
+        text: `Your subscription will end on ${formatDate(updated.current_period_end)}. You can undo this in the billing portal until then.`,
+      });
+    } catch (error) {
+      setModalError(errorText(error));
+    } finally {
+      setBusy(null);
+    }
   }
+
+  async function handlePortal() {
+    setBusy("portal");
+
+    try {
+      const portal = await openBillingPortal();
+      window.location.assign(portal.url);
+    } catch (error) {
+      setNotice({ tone: "warning", text: errorText(error) });
+      setBusy(null);
+    }
+  }
+
+  if (loading) {
+    return <PageSkeleton variant="dashboard" />;
+  }
+
+  if (loadError || !subscription) {
+    return (
+      <main className="w-full min-w-0">
+        <ErrorState
+          title="Billing could not be loaded"
+          message={loadError}
+          onRetry={() => {
+            setLoadError("");
+            setLoading(true);
+            void load();
+          }}
+        />
+      </main>
+    );
+  }
+
+  const currentPlan = plans.find((plan) => plan.key === subscription.plan);
+  const hasLivePlan = subscription.active && Boolean(currentPlan);
+  const unpaid = subscription.status === "unpaid";
+  const pastDue = subscription.status === "past_due";
+  const trainees = Math.max(1, subscription.trainees);
+
+  const voiceIncluded = subscription.voice_minutes_included ?? 0;
+  const voiceUsed = subscription.voice_minutes_used ?? 0;
+  const voicePercent = voiceIncluded
+    ? Math.round((voiceUsed / voiceIncluded) * 100)
+    : 0;
 
   return (
     <main className="w-full min-w-0 space-y-7">
@@ -242,458 +395,361 @@ export default function SubscriptionPage() {
         </h1>
 
         <p className="mt-2 text-sm text-[var(--usus-text-muted)]">
-          Manage your subscription, payment methods and billing history.
+          Your plan, seats and voice minutes. Invoices and payment details are in the billing portal.
         </p>
       </div>
 
-      {/* BILLING OVERVIEW */}
+      {/* NOTICES */}
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {confirming && (
+        <NoticeBox tone="info">
+          Confirming your payment… this usually takes a few seconds.
+        </NoticeBox>
+      )}
 
-        <OverviewCard
-          label="Current plan"
-          value={currentPlan}
-          detail="Subscription plan"
-        />
+      {notice && !confirming && (
+        <NoticeBox tone={notice.tone} onClose={() => setNotice(null)}>
+          {notice.text}
+        </NoticeBox>
+      )}
 
-        <OverviewCard
-          label="Monthly cost"
-          value={
-            currentPrice === 0
-              ? "Custom"
-              : formatCurrency(
-                  billingCycle === "Yearly"
-                    ? currentPrice * 0.8
-                    : currentPrice,
-                )
-          }
-          detail={
-            billingCycle === "Yearly"
-              ? "Per month, billed annually"
-              : "Per month"
-          }
-        />
+      {pastDue && (
+        <NoticeBox tone="warning">
+          Your last payment failed and is being retried. Update your card in the billing portal to keep access.
+        </NoticeBox>
+      )}
 
-        <OverviewCard
-          label="Team members"
-          value="8 / 100"
-          detail="Available seats"
-        />
+      {unpaid && (
+        <NoticeBox tone="warning">
+          Your subscription is unpaid. Update your card in the billing portal to restore access.
+        </NoticeBox>
+      )}
 
-        <OverviewCard
-          label="Next renewal"
-          value="23 Dec"
-          detail="23 December 2026"
-        />
+      {hasLivePlan && currentPlan ? (
+        <>
+          {/* BILLING OVERVIEW */}
 
-      </section>
+          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 
-      {/* MAIN BILLING LAYOUT */}
+            <OverviewCard
+              label="Current plan"
+              value={currentPlan.name}
+              detail={`${formatCurrency(currentPlan.price_per_trainee)} per trainee / month`}
+            />
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+            <OverviewCard
+              label="Monthly cost"
+              value={formatCurrency(subscription.amount)}
+              detail={`For ${subscription.seats} seat${subscription.seats === 1 ? "" : "s"}`}
+            />
 
-        {/* LEFT CONTENT */}
+            <OverviewCard
+              label="Seats"
+              value={`${subscription.seats}`}
+              detail={`${subscription.trainees} active trainee${subscription.trainees === 1 ? "" : "s"}`}
+            />
 
-        <div className="min-w-0 space-y-6">
+            <OverviewCard
+              label={subscription.cancel_at_period_end ? "Ends on" : "Next renewal"}
+              value={shortDate(subscription.current_period_end)}
+              detail={formatDate(subscription.current_period_end)}
+            />
 
-          {/* CURRENT PLAN */}
+          </section>
 
-          <section className="border border-[var(--usus-border)] bg-[var(--usus-surface)]">
+          {/* MAIN BILLING LAYOUT */}
 
-            <div className="flex flex-col justify-between gap-4 border-b border-[var(--usus-border)] p-5 sm:flex-row sm:items-center">
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
 
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-[var(--usus-text-muted)]">
-                  Current subscription
-                </p>
+            <div className="min-w-0 space-y-6">
 
-                <h2 className="mt-2 text-xl font-semibold text-[var(--usus-text)]">
-                  {currentPlan}
-                </h2>
+              {/* CURRENT PLAN */}
 
-                <p className="mt-1 text-sm text-[var(--usus-text-muted)]">
-                  {currentPlanDetails?.description}
-                </p>
-              </div>
+              <section className="border border-[var(--usus-border)] bg-[var(--usus-surface)]">
 
-              <span className={`w-fit px-3 py-1.5 text-xs font-medium ${
-                cancelled
-                  ? "bg-[var(--usus-surface-soft)] text-[var(--usus-danger)]"
-                  : "bg-[var(--usus-primary-soft)] text-[var(--usus-primary)]"
-              }`}>
-                {cancelled ? "Cancellation requested" : "Active"}
-              </span>
+                <div className="flex flex-col justify-between gap-4 border-b border-[var(--usus-border)] p-5 sm:flex-row sm:items-center">
 
-            </div>
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wide text-[var(--usus-text-muted)]">
+                      Current subscription
+                    </p>
 
-            <div className="grid gap-6 p-5 sm:grid-cols-2">
+                    <h2 className="mt-2 text-xl font-semibold text-[var(--usus-text)]">
+                      {currentPlan.name}
+                    </h2>
 
-              <div>
-                <p className="text-xs text-[var(--usus-text-muted)]">
-                  Subscription price
-                </p>
+                    <p className="mt-1 text-sm text-[var(--usus-text-muted)]">
+                      {currentPlan.description}
+                    </p>
+                  </div>
 
-                <div className="mt-2 flex items-baseline gap-2">
-                  <span className="text-3xl font-semibold text-[var(--usus-text)]">
-                    {currentPrice === 0
-                      ? "Custom"
-                      : formatCurrency(
-                          billingCycle === "Yearly"
-                            ? currentPrice * 0.8
-                            : currentPrice,
-                        )}
-                  </span>
+                  <StatusBadge subscription={subscription} />
 
-                  {currentPrice !== 0 && (
-                    <span className="text-sm text-[var(--usus-text-muted)]">
-                      / month
-                    </span>
+                </div>
+
+                <div className="grid gap-6 p-5 sm:grid-cols-2">
+
+                  <div>
+                    <p className="text-xs text-[var(--usus-text-muted)]">
+                      Subscription price
+                    </p>
+
+                    <div className="mt-2 flex items-baseline gap-2">
+                      <span className="text-3xl font-semibold text-[var(--usus-text)]">
+                        {formatCurrency(subscription.amount)}
+                      </span>
+
+                      <span className="text-sm text-[var(--usus-text-muted)]">
+                        / month
+                      </span>
+                    </div>
+
+                    <p className="mt-2 text-xs text-[var(--usus-text-muted)]">
+                      {subscription.seats} × {formatCurrency(currentPlan.price_per_trainee)} per trainee
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs text-[var(--usus-text-muted)]">
+                      {subscription.cancel_at_period_end ? "Access ends on" : "Next billing date"}
+                    </p>
+
+                    <p className="mt-3 text-lg font-semibold text-[var(--usus-text)]">
+                      {formatDate(subscription.current_period_end)}
+                    </p>
+
+                    <p className="mt-2 text-xs text-[var(--usus-text-muted)]">
+                      {subscription.cancel_at_period_end
+                        ? "Your subscription will not renew. Undo this in the billing portal."
+                        : "Your subscription renews automatically."}
+                    </p>
+                  </div>
+
+                </div>
+
+                <div className="flex flex-wrap gap-3 border-t border-[var(--usus-border)] p-5">
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedPlan(subscription.plan);
+                      setActiveModal("plans");
+                    }}
+                    disabled={subscription.cancel_at_period_end || busy !== null}
+                    className="bg-[var(--usus-primary)] px-5 py-2.5 text-sm font-medium text-[var(--usus-on-primary)] transition-colors hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Change plan
+                  </button>
+
+                  {subscription.cancel_at_period_end ? (
+                    <button
+                      type="button"
+                      onClick={handlePortal}
+                      disabled={busy !== null}
+                      className="border border-[var(--usus-border)] px-5 py-2.5 text-sm text-[var(--usus-text)] transition-colors hover:bg-[var(--usus-surface-soft)] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {busy === "portal" ? "Opening…" : "Keep my subscription"}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setActiveModal("cancel")}
+                      disabled={busy !== null}
+                      className="border border-[var(--usus-border)] px-5 py-2.5 text-sm text-[var(--usus-text)] transition-colors hover:bg-[var(--usus-surface-soft)] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Cancel plan
+                    </button>
                   )}
+
                 </div>
 
-                <p className="mt-2 text-xs text-[var(--usus-text-muted)]">
-                  {billingCycle} billing
-                </p>
-              </div>
+              </section>
 
-              <div>
-                <p className="text-xs text-[var(--usus-text-muted)]">
-                  Next billing date
-                </p>
+              {/* VOICE MINUTES */}
 
-                <p className="mt-3 text-lg font-semibold text-[var(--usus-text)]">
-                  {renewalDate}
-                </p>
+              <section className="border border-[var(--usus-border)] bg-[var(--usus-surface)] p-5">
 
-                <p className="mt-2 text-xs text-[var(--usus-text-muted)]">
-                  Your subscription renews automatically.
-                </p>
-              </div>
+                <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+                  <div>
+                    <h2 className="font-semibold text-[var(--usus-text)]">
+                      Voice minutes this month
+                    </h2>
 
-            </div>
+                    <p className="mt-1 text-sm text-[var(--usus-text-muted)]">
+                      Shared by your whole organisation. Text role-play is unlimited.
+                    </p>
+                  </div>
 
-            <div className="flex flex-wrap gap-3 border-t border-[var(--usus-border)] p-5">
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedPlan(currentPlan);
-                  setActiveModal("plans");
-                }}
-                className="bg-[var(--usus-primary)] px-5 py-2.5 text-sm font-medium text-[var(--usus-on-primary)] transition-colors hover:bg-[var(--usus-primary-hover)]"
-              >
-                Update plan
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveModal("cancel")}
-                disabled={cancelled}
-                className="border border-[var(--usus-border)] px-5 py-2.5 text-sm text-[var(--usus-text)] transition-colors hover:bg-[var(--usus-surface-soft)] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Cancel plan
-              </button>
-
-            </div>
-
-          </section>
-
-          {/* PAYMENT METHOD */}
-
-          <section className="border border-[var(--usus-border)] bg-[var(--usus-surface)]">
-
-            <div className="flex flex-col justify-between gap-3 border-b border-[var(--usus-border)] p-5 sm:flex-row sm:items-center">
-
-              <div>
-                <h2 className="font-semibold text-[var(--usus-text)]">
-                  Payment method
-                </h2>
-
-                <p className="mt-1 text-sm text-[var(--usus-text-muted)]">
-                  Manage the payment method used for your subscription.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setActiveModal("payment")}
-                className="inline-flex items-center gap-2 border border-[var(--usus-border)] px-4 py-2 text-sm text-[var(--usus-text)] hover:bg-[var(--usus-surface-soft)]"
-              >
-                <Icon name="plus" size={15} />
-                Add payment method
-              </button>
-
-            </div>
-
-            <div className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-
-              <div className="flex items-center gap-4">
-
-                <div className="flex h-11 w-16 items-center justify-center border border-[var(--usus-border)] bg-[var(--usus-surface-soft)]">
-                  <Icon name="card" size={25} />
-                </div>
-
-                <div>
                   <p className="text-sm font-medium text-[var(--usus-text)]">
-                    Visa ending in 4242
+                    {Math.round(voiceUsed)} / {voiceIncluded} min
                   </p>
-
-                  <p className="mt-1 text-xs text-[var(--usus-text-muted)]">
-                    Expires 02/2028
-                  </p>
-
-                  <span className="mt-2 inline-block bg-[var(--usus-primary-soft)] px-2 py-1 text-[10px] font-medium text-[var(--usus-primary)]">
-                    Default
-                  </span>
                 </div>
 
-              </div>
+                <ProgressBar value={voicePercent} className="mt-4" />
 
-              <button
-                type="button"
-                onClick={() => setActiveModal("payment")}
-                className="text-left text-sm font-medium text-[var(--usus-primary)] hover:underline sm:text-right"
-              >
-                Manage payment methods
-              </button>
+                <p className="mt-3 text-xs text-[var(--usus-text-muted)]">
+                  {voiceUsed >= voiceIncluded
+                    ? "All voice minutes are used. Voice role-play is paused until your next billing date."
+                    : `${Math.max(0, Math.round(voiceIncluded - voiceUsed))} minutes left · ${currentPlan.voice_minutes_per_trainee} minutes per seat, renewed every billing month.`}
+                </p>
+
+              </section>
+
+              {/* PAYMENTS AND INVOICES */}
+
+              <section className="border border-[var(--usus-border)] bg-[var(--usus-surface)]">
+
+                <div className="flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center">
+
+                  <div className="flex items-start gap-4">
+                    <div className="flex h-11 w-16 shrink-0 items-center justify-center border border-[var(--usus-border)] bg-[var(--usus-surface-soft)]">
+                      <Icon name="card" size={25} />
+                    </div>
+
+                    <div>
+                      <h2 className="font-semibold text-[var(--usus-text)]">
+                        Payment method & invoices
+                      </h2>
+
+                      <p className="mt-1 text-sm text-[var(--usus-text-muted)]">
+                        Update your card and download invoices in the secure billing portal.
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handlePortal}
+                    disabled={busy !== null}
+                    className="inline-flex items-center justify-center gap-2 border border-[var(--usus-border)] px-4 py-2 text-sm text-[var(--usus-text)] hover:bg-[var(--usus-surface-soft)] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Icon name="receipt" size={15} />
+                    {busy === "portal" ? "Opening…" : "Open billing portal"}
+                  </button>
+
+                </div>
+
+                <div className="flex items-center gap-2 border-t border-[var(--usus-border)] px-5 py-3 text-xs text-[var(--usus-text-muted)]">
+                  <Icon name="shield" size={15} />
+                  Payment information is handled securely by our payment provider.
+                </div>
+
+              </section>
 
             </div>
 
-            <div className="flex items-center gap-2 border-t border-[var(--usus-border)] px-5 py-3 text-xs text-[var(--usus-text-muted)]">
-              <Icon name="shield" size={15} />
-              Payment information is handled securely by our payment provider.
-            </div>
+            {/* RIGHT SIDEBAR */}
 
-          </section>
+            <aside className="space-y-5">
 
-          {/* BILLING HISTORY */}
+              <section className="border border-[var(--usus-border)] bg-[var(--usus-surface)] p-5">
 
-          <section className="border border-[var(--usus-border)] bg-[var(--usus-surface)]">
+                <h3 className="font-semibold text-[var(--usus-text)]">
+                  Billing summary
+                </h3>
 
-            <div className="border-b border-[var(--usus-border)] p-5">
+                <div className="mt-5 space-y-4">
+
+                  <SummaryRow label="Current plan" value={currentPlan.name} />
+
+                  <SummaryRow
+                    label="Price per trainee"
+                    value={`${formatCurrency(currentPlan.price_per_trainee)} / month`}
+                  />
+
+                  <SummaryRow
+                    label="Seats"
+                    value={`${subscription.seats}`}
+                  />
+
+                  <SummaryRow
+                    label="Voice minutes"
+                    value={`${voiceIncluded} min / month`}
+                  />
+
+                  <div className="border-t border-[var(--usus-border)] pt-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-[var(--usus-text-muted)]">
+                        Monthly total
+                      </span>
+
+                      <span className="font-semibold text-[var(--usus-text)]">
+                        {formatCurrency(subscription.amount)}
+                      </span>
+                    </div>
+                  </div>
+
+                </div>
+
+              </section>
+
+              <SeatsExplainer />
+
+              <HelpCard />
+
+            </aside>
+
+          </div>
+        </>
+      ) : (
+        /* NO ACTIVE PLAN: CHOOSE ONE */
+
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+
+          <div className="min-w-0 space-y-6">
+
+            <section className="border border-[var(--usus-border)] bg-[var(--usus-surface)] p-5">
               <h2 className="font-semibold text-[var(--usus-text)]">
-                Billing history
+                {subscription.status === "canceled"
+                  ? "Your subscription has ended"
+                  : "Choose a plan"}
               </h2>
 
               <p className="mt-1 text-sm text-[var(--usus-text-muted)]">
-                View your previous invoices and payments.
+                You pay per active trainee. You have {subscription.trainees} active trainee{subscription.trainees === 1 ? "" : "s"}, so you would start with {trainees} seat{trainees === 1 ? "" : "s"}.
               </p>
+            </section>
+
+            <div className="grid gap-4 lg:grid-cols-2">
+              {plans.map((plan) => (
+                <PlanCard key={plan.key} plan={plan} seats={trainees}>
+                  <button
+                    type="button"
+                    onClick={() => handleSubscribe(plan.key)}
+                    disabled={!plan.available || unpaid || confirming || busy !== null}
+                    className="w-full bg-[var(--usus-primary)] px-5 py-2.5 text-sm font-medium text-[var(--usus-on-primary)] transition-colors hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {busy === `subscribe-${plan.key}`
+                      ? "Opening checkout…"
+                      : plan.available
+                        ? `Subscribe to ${plan.name}`
+                        : "Not available yet"}
+                  </button>
+                </PlanCard>
+              ))}
             </div>
 
-            <div className="overflow-x-auto">
+            {unpaid && (
+              <button
+                type="button"
+                onClick={handlePortal}
+                disabled={busy !== null}
+                className="inline-flex items-center gap-2 border border-[var(--usus-border)] px-4 py-2 text-sm text-[var(--usus-text)] hover:bg-[var(--usus-surface-soft)] disabled:opacity-50"
+              >
+                <Icon name="card" size={15} />
+                {busy === "portal" ? "Opening…" : "Update payment method"}
+              </button>
+            )}
 
-              <table className="w-full min-w-[600px] text-left">
+          </div>
 
-                <thead className="bg-[var(--usus-surface-soft)]">
-                  <tr>
-                    <th className="px-5 py-3 text-xs font-medium text-[var(--usus-text-muted)]">
-                      Invoice
-                    </th>
-
-                    <th className="px-5 py-3 text-xs font-medium text-[var(--usus-text-muted)]">
-                      Date
-                    </th>
-
-                    <th className="px-5 py-3 text-xs font-medium text-[var(--usus-text-muted)]">
-                      Description
-                    </th>
-
-                    <th className="px-5 py-3 text-xs font-medium text-[var(--usus-text-muted)]">
-                      Amount
-                    </th>
-
-                    <th className="px-5 py-3 text-xs font-medium text-[var(--usus-text-muted)]">
-                      Status
-                    </th>
-
-                    <th className="px-5 py-3 text-right text-xs font-medium text-[var(--usus-text-muted)]">
-                      Invoice
-                    </th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-[var(--usus-border-soft)]">
-
-                  {invoices.map((invoice) => (
-                    <tr key={invoice.id} className="hover:bg-[var(--usus-surface-soft)]">
-
-                      <td className="px-5 py-4 text-xs font-medium text-[var(--usus-text)]">
-                        {invoice.id}
-                      </td>
-
-                      <td className="px-5 py-4 text-xs text-[var(--usus-text-muted)]">
-                        {invoice.date}
-                      </td>
-
-                      <td className="px-5 py-4 text-xs text-[var(--usus-text-muted)]">
-                        {invoice.description}
-                      </td>
-
-                      <td className="px-5 py-4 text-xs font-medium text-[var(--usus-text)]">
-                        {formatCurrency(invoice.amount)}
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <InvoiceStatus status={invoice.status} />
-                      </td>
-
-                      <td className="px-5 py-4 text-right">
-                        <button
-                          type="button"
-                          title="Invoice download will be enabled after backend integration"
-                          className="inline-flex items-center gap-1 text-xs text-[var(--usus-primary)] hover:underline"
-                        >
-                          <Icon name="download" size={14} />
-                          Download
-                        </button>
-                      </td>
-
-                    </tr>
-                  ))}
-
-                </tbody>
-
-              </table>
-
-            </div>
-
-            <div className="border-t border-[var(--usus-border)] px-5 py-4 text-xs text-[var(--usus-text-muted)]">
-              Showing {invoices.length} recent invoices.
-            </div>
-
-          </section>
+          <aside className="space-y-5">
+            <SeatsExplainer />
+            <HelpCard />
+          </aside>
 
         </div>
-
-        {/* RIGHT SIDEBAR */}
-
-        <aside className="space-y-5">
-
-          {/* BILLING SUMMARY */}
-
-          <section className="border border-[var(--usus-border)] bg-[var(--usus-surface)] p-5">
-
-            <h3 className="font-semibold text-[var(--usus-text)]">
-              Billing summary
-            </h3>
-
-            <div className="mt-5 space-y-4">
-
-              <SummaryRow
-                label="Current plan"
-                value={currentPlan}
-              />
-
-              <SummaryRow
-                label="Billing cycle"
-                value={billingCycle}
-              />
-
-              <SummaryRow
-                label="Team members"
-                value="8 members"
-              />
-
-              <SummaryRow
-                label="Available seats"
-                value="92 seats"
-              />
-
-              <div className="border-t border-[var(--usus-border)] pt-4">
-
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-[var(--usus-text-muted)]">
-                    Estimated monthly total
-                  </span>
-
-                  <span className="font-semibold text-[var(--usus-text)]">
-                    {currentPrice === 0
-                      ? "Custom"
-                      : formatCurrency(
-                          billingCycle === "Yearly"
-                            ? currentPrice * 0.8
-                            : currentPrice,
-                        )}
-                  </span>
-                </div>
-
-              </div>
-
-            </div>
-
-          </section>
-
-          {/* BILLING CYCLE */}
-
-          <section className="border border-[var(--usus-border)] bg-[var(--usus-surface)] p-5">
-
-            <h3 className="font-semibold text-[var(--usus-text)]">
-              Billing cycle
-            </h3>
-
-            <p className="mt-1 text-xs text-[var(--usus-text-muted)]">
-              Choose how frequently you want to be billed.
-            </p>
-
-            <div className="mt-4 space-y-3">
-
-              {(["Monthly", "Yearly"] as const).map((cycle) => (
-                <button
-                  key={cycle}
-                  type="button"
-                  onClick={() => setBillingCycle(cycle)}
-                  className={`flex w-full items-center justify-between border p-3 text-sm transition-colors ${
-                    billingCycle === cycle
-                      ? "border-[var(--usus-primary)] bg-[var(--usus-primary-soft)] text-[var(--usus-text)]"
-                      : "border-[var(--usus-border)] text-[var(--usus-text-muted)] hover:bg-[var(--usus-surface-soft)]"
-                  }`}
-                >
-
-                  <span>{cycle}</span>
-
-                  {billingCycle === cycle && (
-                    <Icon
-                      name="check"
-                      size={16}
-                    />
-                  )}
-
-                </button>
-              ))}
-
-            </div>
-
-            <p className="mt-3 text-xs leading-5 text-[var(--usus-text-soft)]">
-              Selecting a billing cycle here is a preview only. Changes will require confirmation through the payment provider.
-            </p>
-
-          </section>
-
-          {/* HELP */}
-
-          <section className="border border-[var(--usus-border)] bg-[var(--usus-surface)] p-5">
-
-            <h3 className="font-semibold text-[var(--usus-text)]">
-              Need help?
-            </h3>
-
-            <p className="mt-2 text-sm leading-6 text-[var(--usus-text-muted)]">
-              Contact our team if you have questions about your subscription or billing.
-            </p>
-
-            <a
-              href="mailto:support@usus.com"
-              className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-[var(--usus-primary)] hover:underline"
-            >
-              Contact support
-              <Icon name="arrow" size={15} />
-            </a>
-
-          </section>
-
-        </aside>
-
-      </div>
+      )}
 
       {/* MODALS */}
 
@@ -701,7 +757,7 @@ export default function SubscriptionPage() {
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/60 p-4"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
+            if (event.target === event.currentTarget && busy === null) {
               closeModal();
             }
           }}
@@ -709,34 +765,26 @@ export default function SubscriptionPage() {
 
           <div className="my-auto w-full max-w-2xl border border-[var(--usus-border)] bg-[var(--usus-surface)] shadow-2xl">
 
-            {/* MODAL HEADER */}
-
             <div className="flex items-center justify-between border-b border-[var(--usus-border)] p-5">
 
               <div>
                 <h2 className="text-lg font-semibold text-[var(--usus-text)]">
-                  {activeModal === "plans" && "Choose a subscription plan"}
-                  {activeModal === "cancel" && "Cancel subscription"}
-                  {activeModal === "payment" && "Payment methods"}
+                  {activeModal === "plans" ? "Change plan" : "Cancel subscription"}
                 </h2>
 
                 <p className="mt-1 text-xs text-[var(--usus-text-muted)]">
-                  {activeModal === "plans" &&
-                    "Choose the plan that works best for your organisation."}
-
-                  {activeModal === "cancel" &&
-                    "Review the implications before cancelling."}
-
-                  {activeModal === "payment" &&
-                    "Manage your organisation's payment methods."}
+                  {activeModal === "plans"
+                    ? "The difference for the rest of this month is charged now; a cheaper plan leaves a credit for your next invoices."
+                    : "Review what happens before cancelling."}
                 </p>
               </div>
 
               <button
                 type="button"
                 onClick={closeModal}
+                disabled={busy !== null}
                 className="text-[var(--usus-text-muted)] hover:text-[var(--usus-text)]"
-                aria-label="Close modal"
+                aria-label="Close"
               >
                 <Icon name="close" />
               </button>
@@ -745,28 +793,30 @@ export default function SubscriptionPage() {
 
             <div className="p-5">
 
-              {/* PLAN MODAL */}
-
               {activeModal === "plans" && (
                 <div className="space-y-4">
 
                   {plans.map((plan) => (
                     <button
-                      key={plan.name}
+                      key={plan.key}
                       type="button"
-                      onClick={() => setSelectedPlan(plan.name)}
-                      className={`w-full border p-5 text-left transition-colors ${
-                        selectedPlan === plan.name
+                      onClick={() => setSelectedPlan(plan.key)}
+                      disabled={!plan.available}
+                      className={`w-full border p-5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                        selectedPlan === plan.key
                           ? "border-[var(--usus-primary)] bg-[var(--usus-primary-soft)]"
                           : "border-[var(--usus-border)] hover:bg-[var(--usus-surface-soft)]"
                       }`}
                     >
-
                       <div className="flex items-start justify-between gap-4">
-
                         <div>
                           <h3 className="font-semibold text-[var(--usus-text)]">
                             {plan.name}
+                            {plan.key === subscription.plan && (
+                              <span className="ml-2 text-xs font-normal text-[var(--usus-text-muted)]">
+                                (current)
+                              </span>
+                            )}
                           </h3>
 
                           <p className="mt-1 text-xs text-[var(--usus-text-muted)]">
@@ -775,53 +825,27 @@ export default function SubscriptionPage() {
                         </div>
 
                         <div className="text-right">
-
                           <p className="font-semibold text-[var(--usus-text)]">
-                            {plan.price === 0
-                              ? "Custom"
-                              : `${formatCurrency(plan.price)}/mo`}
+                            {formatCurrency(Number(plan.price_per_trainee) * subscription.seats)}/mo
                           </p>
 
-                          {selectedPlan === plan.name && (
-                            <span className="mt-2 inline-flex items-center gap-1 text-xs text-[var(--usus-primary)]">
-                              <Icon name="check" size={14} />
-                              Selected
-                            </span>
-                          )}
-
+                          <p className="mt-1 text-xs text-[var(--usus-text-muted)]">
+                            {formatCurrency(plan.price_per_trainee)} × {subscription.seats} seat{subscription.seats === 1 ? "" : "s"}
+                          </p>
                         </div>
-
                       </div>
 
-                      <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-                        {plan.features.map((feature) => (
-                          <li
-                            key={feature}
-                            className="flex items-center gap-2 text-xs text-[var(--usus-text-muted)]"
-                          >
-                            <Icon
-                              name="check"
-                              size={13}
-                            />
-                            {feature}
-                          </li>
-                        ))}
-                      </ul>
-
+                      <FeatureList features={plan.features} />
                     </button>
                   ))}
 
-                  {paymentNotice && (
-                    <p className="border border-[var(--usus-border)] bg-[var(--usus-surface-soft)] p-3 text-sm text-[var(--usus-text-muted)]">
-                      {paymentNotice}
-                    </p>
-                  )}
+                  {modalError && <ModalError text={modalError} />}
 
                   <div className="flex justify-end gap-3 pt-3">
-
                     <button
                       type="button"
                       onClick={closeModal}
+                      disabled={busy !== null}
                       className="border border-[var(--usus-border)] px-5 py-2.5 text-sm text-[var(--usus-text)]"
                     >
                       Cancel
@@ -830,38 +854,47 @@ export default function SubscriptionPage() {
                     <button
                       type="button"
                       onClick={handlePlanChange}
-                      className="bg-[var(--usus-primary)] px-5 py-2.5 text-sm font-medium text-[var(--usus-on-primary)] hover:bg-[var(--usus-primary-hover)]"
+                      disabled={busy !== null || selectedPlan === subscription.plan}
+                      className="bg-[var(--usus-primary)] px-5 py-2.5 text-sm font-medium text-[var(--usus-on-primary)] hover:bg-[var(--usus-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      Continue
+                      {busy === "change" ? "Changing…" : "Change plan"}
                     </button>
-
                   </div>
 
                 </div>
               )}
 
-              {/* CANCEL MODAL */}
-
               {activeModal === "cancel" && (
                 <div>
 
                   <div className="border border-[var(--usus-border)] bg-[var(--usus-surface-soft)] p-4">
-
                     <p className="text-sm font-medium text-[var(--usus-text)]">
                       Are you sure you want to cancel your subscription?
                     </p>
 
                     <p className="mt-2 text-sm leading-6 text-[var(--usus-text-muted)]">
-                      You may lose access to paid features when your current billing period ends. Your organisation&apos;s data and documents should remain subject to the applicable retention policy.
+                      Your team keeps access until {formatDate(subscription.current_period_end)}, and it will not renew after that. You can undo this in the billing portal until then.
                     </p>
-
                   </div>
 
-                  <div className="mt-6 flex justify-end gap-3">
+                  <label className="mt-5 block text-xs font-medium text-[var(--usus-text-muted)]">
+                    Why are you cancelling? (optional)
+                    <textarea
+                      value={cancelReason}
+                      onChange={(event) => setCancelReason(event.target.value)}
+                      maxLength={255}
+                      rows={3}
+                      className="mt-2 w-full border border-[var(--usus-border)] bg-[var(--usus-surface)] p-3 text-sm text-[var(--usus-text)] outline-none focus:border-[var(--usus-primary)]"
+                    />
+                  </label>
 
+                  {modalError && <ModalError text={modalError} />}
+
+                  <div className="mt-6 flex justify-end gap-3">
                     <button
                       type="button"
                       onClick={closeModal}
+                      disabled={busy !== null}
                       className="border border-[var(--usus-border)] px-5 py-2.5 text-sm text-[var(--usus-text)]"
                     >
                       Keep subscription
@@ -870,89 +903,10 @@ export default function SubscriptionPage() {
                     <button
                       type="button"
                       onClick={handleCancellation}
-                      className="bg-[var(--usus-danger)] px-5 py-2.5 text-sm font-medium text-[var(--usus-on-danger)]"
+                      disabled={busy !== null}
+                      className="bg-[var(--usus-danger)] px-5 py-2.5 text-sm font-medium text-[var(--usus-on-danger)] disabled:opacity-50"
                     >
-                      Confirm cancellation
-                    </button>
-
-                  </div>
-
-                </div>
-              )}
-
-              {/* PAYMENT METHOD MODAL */}
-
-              {activeModal === "payment" && (
-                <div className="space-y-5">
-
-                  <div className="border border-[var(--usus-border)] p-4">
-
-                    <div className="flex items-center gap-3">
-
-                      <div className="flex h-10 w-14 items-center justify-center bg-[var(--usus-surface-soft)]">
-                        <Icon name="card" size={23} />
-                      </div>
-
-                      <div>
-                        <p className="text-sm font-medium text-[var(--usus-text)]">
-                          Visa ending in 4242
-                        </p>
-
-                        <p className="mt-1 text-xs text-[var(--usus-text-muted)]">
-                          Expires 02/2028 · Default payment method
-                        </p>
-                      </div>
-
-                    </div>
-
-                  </div>
-
-                  <div className="border border-[var(--usus-primary)] bg-[var(--usus-primary-soft)] p-4">
-
-                    <div className="flex items-start gap-3">
-
-                      <Icon name="shield" size={20} />
-
-                      <div>
-                        <h3 className="text-sm font-semibold text-[var(--usus-text)]">
-                          Secure payment setup
-                        </h3>
-
-                        <p className="mt-2 text-xs leading-5 text-[var(--usus-text-muted)]">
-                          New payment methods will be added through a secure payment provider checkout. USUS will not directly collect or store your full card number, expiry date or security code.
-                        </p>
-                      </div>
-
-                    </div>
-
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPaymentNotice(
-                        "Payment provider integration is not connected yet. This action will be enabled once the secure checkout endpoint is available.",
-                      );
-                    }}
-                    className="flex w-full items-center justify-center gap-2 border border-[var(--usus-border)] px-5 py-3 text-sm font-medium text-[var(--usus-text)] hover:bg-[var(--usus-surface-soft)]"
-                  >
-                    <Icon name="plus" size={16} />
-                    Add new payment method
-                  </button>
-
-                  {paymentNotice && (
-                    <p className="border border-[var(--usus-border)] bg-[var(--usus-surface-soft)] p-3 text-sm text-[var(--usus-text-muted)]">
-                      {paymentNotice}
-                    </p>
-                  )}
-
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={closeModal}
-                      className="bg-[var(--usus-primary)] px-5 py-2.5 text-sm font-medium text-[var(--usus-on-primary)]"
-                    >
-                      Close
+                      {busy === "cancel" ? "Cancelling…" : "Confirm cancellation"}
                     </button>
                   </div>
 
@@ -967,6 +921,180 @@ export default function SubscriptionPage() {
       )}
 
     </main>
+  );
+}
+
+/* ============================================================
+   PLAN CARD
+============================================================ */
+
+function PlanCard({
+  plan,
+  seats,
+  children,
+}: {
+  plan: Plan;
+  seats: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="flex flex-col border border-[var(--usus-border)] bg-[var(--usus-surface)] p-5">
+      <h3 className="text-lg font-semibold text-[var(--usus-text)]">
+        {plan.name}
+      </h3>
+
+      <p className="mt-1 text-sm text-[var(--usus-text-muted)]">
+        {plan.description}
+      </p>
+
+      <div className="mt-4 flex items-baseline gap-2">
+        <span className="text-3xl font-semibold text-[var(--usus-text)]">
+          {formatCurrency(plan.price_per_trainee)}
+        </span>
+        <span className="text-sm text-[var(--usus-text-muted)]">
+          per trainee / month
+        </span>
+      </div>
+
+      <p className="mt-1 text-xs text-[var(--usus-text-muted)]">
+        {formatCurrency(Number(plan.price_per_trainee) * seats)} / month for {seats} seat{seats === 1 ? "" : "s"}
+      </p>
+
+      <FeatureList features={plan.features} />
+
+      <div className="mt-auto pt-6">{children}</div>
+    </section>
+  );
+}
+
+function FeatureList({ features }: { features: string[] }) {
+  return (
+    <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+      {features.map((feature) => (
+        <li
+          key={feature}
+          className="flex items-center gap-2 text-xs text-[var(--usus-text-muted)]"
+        >
+          <span className="shrink-0 text-[var(--usus-primary)]">
+            <Icon name="check" size={13} />
+          </span>
+          {feature}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/* ============================================================
+   STATUS, NOTICES, SIDEBAR CARDS
+============================================================ */
+
+function StatusBadge({ subscription }: { subscription: Subscription }) {
+  const ending = subscription.cancel_at_period_end;
+  const warning = subscription.status === "past_due";
+
+  const label = ending
+    ? `Ends ${shortDate(subscription.current_period_end)}`
+    : warning
+      ? "Payment failed"
+      : subscription.status === "trialing"
+        ? "Trial"
+        : "Active";
+
+  return (
+    <span
+      className={`w-fit px-3 py-1.5 text-xs font-medium ${
+        ending || warning
+          ? "bg-[var(--usus-surface-soft)] text-[var(--usus-danger)]"
+          : "bg-[var(--usus-primary-soft)] text-[var(--usus-primary)]"
+      }`}
+    >
+      {label}
+    </span>
+  );
+}
+
+function NoticeBox({
+  tone,
+  children,
+  onClose,
+}: {
+  tone: Notice["tone"];
+  children: React.ReactNode;
+  onClose?: () => void;
+}) {
+  const styles = {
+    info: "border-[var(--usus-border)] bg-[var(--usus-surface-soft)] text-[var(--usus-text)]",
+    success:
+      "border-[var(--usus-primary)] bg-[var(--usus-primary-soft)] text-[var(--usus-text)]",
+    warning:
+      "border-[var(--usus-danger)] bg-[var(--usus-surface-soft)] text-[var(--usus-text)]",
+  };
+
+  return (
+    <div
+      role="status"
+      className={`flex items-start justify-between gap-4 border p-4 text-sm ${styles[tone]}`}
+    >
+      <p>{children}</p>
+
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Dismiss"
+          className="text-[var(--usus-text-muted)] hover:text-[var(--usus-text)]"
+        >
+          <Icon name="close" size={16} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function ModalError({ text }: { text: string }) {
+  return (
+    <p className="mt-4 border border-[var(--usus-danger)] bg-[var(--usus-surface-soft)] p-3 text-sm text-[var(--usus-danger)]">
+      {text}
+    </p>
+  );
+}
+
+function SeatsExplainer() {
+  return (
+    <section className="border border-[var(--usus-border)] bg-[var(--usus-surface)] p-5">
+      <h3 className="font-semibold text-[var(--usus-text)]">
+        How seats work
+      </h3>
+
+      <ul className="mt-3 space-y-2 text-xs leading-5 text-[var(--usus-text-muted)]">
+        <li>You pay for each active trainee. Managers and admins are free.</li>
+        <li>Adding a trainee adds a seat; you are charged for the rest of the month straight away.</li>
+        <li>Deactivating a trainee removes a seat and leaves a credit for your next invoice.</li>
+      </ul>
+    </section>
+  );
+}
+
+function HelpCard() {
+  return (
+    <section className="border border-[var(--usus-border)] bg-[var(--usus-surface)] p-5">
+      <h3 className="font-semibold text-[var(--usus-text)]">
+        Need help?
+      </h3>
+
+      <p className="mt-2 text-sm leading-6 text-[var(--usus-text-muted)]">
+        Contact our team if you have questions about your subscription or billing.
+      </p>
+
+      <a
+        href="mailto:support@usus.com"
+        className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-[var(--usus-primary)] hover:underline"
+      >
+        Contact support
+        <Icon name="arrow" size={15} />
+      </a>
+    </section>
   );
 }
 
@@ -1026,24 +1154,3 @@ function SummaryRow({
   );
 }
 
-/* ============================================================
-   INVOICE STATUS
-============================================================ */
-
-function InvoiceStatus({
-  status,
-}: {
-  status: Invoice["status"];
-}) {
-  const styles = {
-    Paid: "bg-[var(--usus-primary-soft)] text-[var(--usus-primary)]",
-    Pending: "bg-[var(--usus-surface-soft)] text-[var(--usus-warning)]",
-    Failed: "bg-[var(--usus-surface-soft)] text-[var(--usus-danger)]",
-  };
-
-  return (
-    <span className={`inline-flex px-2.5 py-1 text-xs font-medium ${styles[status]}`}>
-      {status}
-    </span>
-  );
-}
