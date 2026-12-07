@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, Menu } from "lucide-react";
 
@@ -10,12 +9,6 @@ import { NotificationBell } from "@/components/notifications/notification-bell";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { useStaffArea } from "@/hooks/use-staff-area";
-
-import {
-  getMyOrganisation,
-  type MyOrganisation,
-} from "@/services/company-service";
-import Image from "next/image";
 
 interface CompanyAdminHeaderProps {
   onMenuClick?: () => void;
@@ -28,11 +21,6 @@ export function CompanyAdminHeader({
   const { user, logout } = useAuth();
   const area = useStaffArea();
 
-  const [organisation, setOrganisation] =
-    useState<MyOrganisation | null>(null);
-
-  const [logoError, setLogoError] = useState(false);
-
   const displayEmail =
     user?.email ?? user?.user_id ?? "Loading...";
 
@@ -40,57 +28,10 @@ export function CompanyAdminHeader({
     ? "Manager"
     : "Company Admin";
 
-  // Load organisation branding
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadOrganisation() {
-      try {
-        const data = await getMyOrganisation();
-
-        if (!cancelled) {
-          setOrganisation(data);
-          setLogoError(false);
-        }
-      } catch (error) {
-        console.error(
-          "Unable to load organisation branding:",
-          error
-        );
-      }
-    }
-
-    loadOrganisation();
-
-    // Listen for logo updates from Company Settings
-    function handleOrganisationUpdate() {
-      loadOrganisation();
-    }
-
-    window.addEventListener(
-      "usus-organisation-updated",
-      handleOrganisationUpdate
-    );
-
-    return () => {
-      cancelled = true;
-
-      window.removeEventListener(
-        "usus-organisation-updated",
-        handleOrganisationUpdate
-      );
-    };
-  }, []);
-
   function handleLogout() {
     logout();
     router.replace("/login");
   }
-
-  const organisationLogo =
-    organisation?.logo_url && !logoError
-      ? organisation.logo_url
-      : null;
 
   return (
     <header
@@ -105,32 +46,9 @@ export function CompanyAdminHeader({
     >
       <div className="flex h-full items-center justify-between px-3 sm:px-6 lg:px-8">
 
-        {/* ORGANISATION LOGO */}
+        {/* LOGO */}
         <div className="flex shrink-0 items-center">
-
-          {organisationLogo ? (
-            /*
-             * The logo is served from our storage domain:
-             * load it as is (no Next image optimisation),
-             * like the settings preview and avatars.
-             */
-            <Image
-              src={organisationLogo}
-              alt={`${organisation?.name ?? "Organisation"} logo`}
-              width={150}
-              height={48}
-              unoptimized
-              onError={() => setLogoError(true)}
-              className="
-                h-10 w-auto max-w-[150px]
-                object-contain
-                md:h-12
-              "
-            />
-          ) : (
-            <UsusLogo />
-          )}
-
+          <UsusLogo />
         </div>
 
         {/* RIGHT CONTROLS */}
