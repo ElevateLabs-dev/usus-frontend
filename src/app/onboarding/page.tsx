@@ -10,6 +10,7 @@ import { OnboardingStepThree } from "@/components/onboarding/onboarding-step-thr
 
 import {
   signupCompany,
+  resendSignupCode,
   verifyCompanyEmail,
   type CompanySignupRequest,
 } from "@/services/auth-service";
@@ -120,7 +121,7 @@ export default function OnboardingPage() {
   }
 }
 
-  // Request another OTP using the original signup details
+  // Request another code for the email that signed up
   async function handleResendOtp(): Promise<number | null> {
   if (!signupData) {
     setError("Your registration details could not be found.");
@@ -131,7 +132,7 @@ export default function OnboardingPage() {
   setIsLoading(true);
 
   try {
-    const response = await signupCompany(signupData);
+    const response = await resendSignupCode(signupData.email);
 
     setResendIn(response.resend_in);
 

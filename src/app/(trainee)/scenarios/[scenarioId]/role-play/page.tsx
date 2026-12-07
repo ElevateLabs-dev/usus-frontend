@@ -746,6 +746,17 @@ export default function RolePlayPage({
               "
             >
               {sessionError}
+
+              {/* The organisation's voice minutes are used up */}
+              {isVoice &&
+                sessionError.includes("voice minutes") && (
+                  <a
+                    href={`/scenarios/${scenarioId}/role-play`}
+                    className="ml-2 font-medium text-[var(--usus-primary)] underline"
+                  >
+                    Practise by text instead
+                  </a>
+                )}
             </div>
           )}
 

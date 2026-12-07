@@ -70,6 +70,19 @@ export async function signupCompany(
   );
 }
 
+/** Email a new signup code; the previous one stops working. */
+export async function resendSignupCode(
+  email: string,
+): Promise<CompanySignupResponse> {
+  return apiClient<CompanySignupResponse>(
+    "/auth/resend-code",
+    {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    },
+  );
+}
+
 /*
  * ============================================================
  * EMAIL VERIFICATION
