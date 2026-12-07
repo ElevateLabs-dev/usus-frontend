@@ -109,12 +109,20 @@ export function CompanyAdminHeader({
         <div className="flex shrink-0 items-center">
 
           {organisationLogo ? (
+            /*
+             * The logo is served from our storage domain:
+             * load it as is (no Next image optimisation),
+             * like the settings preview and avatars.
+             */
             <Image
               src={organisationLogo}
               alt={`${organisation?.name ?? "Organisation"} logo`}
+              width={150}
+              height={48}
+              unoptimized
               onError={() => setLogoError(true)}
               className="
-                h-10 max-w-[150px]
+                h-10 w-auto max-w-[150px]
                 object-contain
                 md:h-12
               "
