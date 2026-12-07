@@ -2,11 +2,19 @@ import { apiClient } from "@/services/api-client";
 
 import type { OrgUser } from "@/services/users-service";
 
+/** Your own profile, with your organisation's branding. */
+export interface MyProfile extends OrgUser {
+  /** Null for platform admins */
+  organization_name: string | null;
+  /** The company's logo; null to show the Usus logo */
+  organization_logo_url: string | null;
+}
+
 /**
  * The signed-in user's profile.
  */
-export async function getMyProfile(): Promise<OrgUser> {
-  return apiClient<OrgUser>("/users/me");
+export async function getMyProfile(): Promise<MyProfile> {
+  return apiClient<MyProfile>("/users/me");
 }
 
 /**

@@ -30,6 +30,9 @@ export function TraineeHeader({
   const user = useAuthUser();
 
   const [profilePicture, setProfilePicture] = useState("");
+  const [companyLogo, setCompanyLogo] = useState("");
+  const [companyName, setCompanyName] = useState("");
+  const [logoError, setLogoError] = useState(false);
 
   // The saved picture from the profile, updated when it changes.
   useEffect(() => {
@@ -39,6 +42,8 @@ export function TraineeHeader({
       .then((profile) => {
         if (!cancelled) {
           setProfilePicture(profile.avatar_url ?? "");
+          setCompanyLogo(profile.organization_logo_url ?? "");
+          setCompanyName(profile.organization_name ?? "");
         }
       })
       .catch(() => {
@@ -97,9 +102,21 @@ export function TraineeHeader({
             px-3 sm:px-6 lg:px-8
           "
         >
-          {/* LOGO */}
-          <div className="flex items-center">
-            <UsusLogo />
+          {/* LOGO: the company's own, or Usus */}
+          <div className="flex shrink-0 items-center">
+            {companyLogo && !logoError ? (
+              <Image
+                src={companyLogo}
+                alt={`${companyName || "Company"} logo`}
+                width={150}
+                height={48}
+                unoptimized
+                onError={() => setLogoError(true)}
+                className="h-10 w-auto max-w-[150px] object-contain md:h-12"
+              />
+            ) : (
+              <UsusLogo />
+            )}
           </div>
 
           {/* RIGHT CONTROLS */}
